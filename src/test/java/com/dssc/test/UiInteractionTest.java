@@ -27,10 +27,12 @@ import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.DialogPane;
+import javafx.scene.control.Label;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.StackPane;
 import javafx.stage.Stage;
 
@@ -189,6 +191,7 @@ public class UiInteractionTest extends Application {
 
             int[] reservationIds = submitBothReservations(student, classroom, equipment);
             reviewReservations(admin, reservationIds[0], reservationIds[1]);
+            cancelEquipmentReservation(student, equipment);
 
         } catch (Throwable throwable) {
             failed++;
@@ -300,7 +303,8 @@ public class UiInteractionTest extends Application {
                 dashboard, classroom, student);
 
         int equipmentReservationId = submitEquipmentReservation(
-                dashboard, equipment, student);
+                dashboard, equipment, student, 8,
+                "Equipment-only UI interaction booking");
 
         return new int[]{classroomReservationId, equipmentReservationId};
     }
@@ -364,7 +368,9 @@ public class UiInteractionTest extends Application {
     private int submitEquipmentReservation(
             StudentDashboardController dashboard,
             Equipment equipment,
-            User student) throws Exception {
+            User student,
+            int dayOffset,
+            String purpose) throws Exception {
 
         FXMLLoader loader = load(STUDENT_CONTENT + "MakeReservationContent.fxml");
         Parent root = loader.getRoot();
@@ -374,12 +380,12 @@ public class UiInteractionTest extends Application {
         check("equipment can be added to the reservation cart",
                 controller.addEquipmentFromNavigation(equipment));
 
-        LocalDate borrowDate = LocalDate.now().plusDays(8);
+        LocalDate borrowDate = LocalDate.now().plusDays(dayOffset);
         ((DatePicker) root.lookup("#equipmentBorrowDatePicker")).setValue(borrowDate);
         combo(root, "#equipmentBorrowTimeComboBox").setValue(LocalTime.of(8, 0));
         ((DatePicker) root.lookup("#returnDatePicker")).setValue(borrowDate);
         combo(root, "#returnTimeComboBox").setValue(LocalTime.of(12, 0));
-        text(root, "#purposeTextField").setText("Equipment-only UI interaction booking");
+        text(root, "#purposeTextField").setText(purpose);
 
         click(root, "Check Availability");
         Button submit = (Button) root.lookup("#submitReservationButton");
@@ -403,7 +409,7 @@ public class UiInteractionTest extends Application {
                 "Pending".equals(queryString(
                         "SELECT status FROM reservation WHERE reservation_id = ?", id)));
         check("equipment reservation keeps the typed purpose",
-                "Equipment-only UI interaction booking".equals(queryString(
+                purpose.equals(queryString(
                         "SELECT purpose FROM reservation WHERE reservation_id = ?", id)));
         check("equipment child row stores the borrow period",
                 "08:00:00".equals(queryString(
@@ -499,6 +505,128 @@ public class UiInteractionTest extends Application {
                 .filter(row -> row.getReservationId() == reservationId)
                 .findFirst()
                 .orElse(null);
+    }
+
+    // =========================================================
+    // 6. STUDENT CANCELS A PENDING EQUIPMENT RESERVATION
+    // =========================================================
+
+    private void cancelEquipmentReservation(User student, Equipment equipment) throws Exception {
+
+        SessionManager.setCurrentUser(student);
+
+        FXMLLoader formDashboard = load(STUDENT + "StudentDashboard.fxml");
+
+        // A fresh request so an earlier rejected row cannot mask the result.
+        int reservationId = submitEquipmentReservation(
+                formDashboard.getController(), equipment, student, 9,
+                "Equipment booking to be cancelled");
+        String reservationCode = queryString(
+                "SELECT reservation_code FROM reservation WHERE reservation_id = ?",
+                reservationId);
+
+        check("pending equipment request commits one unit of stock",
+                new EquipmentDAOImpl().getCommittedQuantity(
+                        equipment.getEquipmentId()) == 1);
+
+        // Reload the dashboard, then open My Reservations from the sidebar.
+        FXMLLoader dashboardLoader = load(STUDENT + "StudentDashboard.fxml");
+        Parent dashboardRoot = dashboardLoader.getRoot();
+        click(dashboardRoot, "My Reservations");
+        // Build the skins of the freshly loaded page so its rows are reachable.
+        dashboardRoot.applyCss();
+        dashboardRoot.layout();
+
+        Node row = findReservationRow(dashboardRoot, reservationCode);
+        require("pending reservation row is shown in My Reservations", row != null);
+
+        Button cancel = findButton(row, "Cancel");
+        require("cancel button is present on the pending row", cancel != null);
+        check("cancel button is enabled for the pending row", !cancel.isDisabled());
+
+        answerCancellationDialog();
+        cancel.fire();
+
+        check("confirming the dialog sets the status to Cancelled",
+                "Cancelled".equals(queryString(
+                        "SELECT status FROM reservation WHERE reservation_id = ?",
+                        reservationId)));
+        check("confirming the dialog releases the equipment stock",
+                new EquipmentDAOImpl().getCommittedQuantity(
+                        equipment.getEquipmentId()) == 0);
+        check("cancelled reservation keeps its equipment history row",
+                queryInt("SELECT COUNT(*) FROM reservationitem "
+                        + "WHERE equipment_reservation_id = ?", reservationId) == 1);
+        check("cancelled reservation keeps its equipment schedule row",
+                queryInt("SELECT COUNT(*) FROM equipment_reservation "
+                        + "WHERE reservation_id = ?", reservationId) == 1);
+    }
+
+    /** Finds the table row that shows the given reservation code. */
+    private Node findReservationRow(Parent root, String reservationCode) {
+        Label label = findLabel(root, reservationCode);
+        Node node = label;
+        while (node != null) {
+            if (node instanceof GridPane
+                    && node.getStyleClass().contains("table-row-box")) {
+                return node;
+            }
+            node = node.getParent();
+        }
+        return null;
+    }
+
+    private Label findLabel(Node node, String text) {
+        if (node instanceof Label label && text.equals(label.getText())) {
+            return label;
+        }
+        if (node instanceof Parent parent) {
+            for (Node child : parent.getChildrenUnmodifiable()) {
+                Label found = findLabel(child, text);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The cancel confirmation is a custom modal Stage, not an Alert. Press its
+     * confirmation button, then answer the success Alert shown afterwards.
+     */
+    private void answerCancellationDialog() {
+        Platform.runLater(new Runnable() {
+            private final AtomicInteger attempts = new AtomicInteger();
+
+            @Override
+            public void run() {
+                Button confirm = findWindowButton("Yes, Cancel It");
+                if (confirm == null) {
+                    if (attempts.incrementAndGet() < 500) {
+                        Platform.runLater(this);
+                    } else {
+                        System.err.println("Cancellation dialog did not appear.");
+                    }
+                    return;
+                }
+                answerNextDialog();
+                confirm.fire();
+            }
+        });
+    }
+
+    private Button findWindowButton(String text) {
+        for (javafx.stage.Window window : javafx.stage.Window.getWindows()) {
+            if (!window.isShowing() || window.getScene() == null) {
+                continue;
+            }
+            Button button = findButton(window.getScene().getRoot(), text);
+            if (button != null) {
+                return button;
+            }
+        }
+        return null;
     }
 
     // =========================================================

@@ -182,9 +182,11 @@ Additional suites:
 * `UiInteractionTest` — drives the real controls headlessly (Monocle), pressing
   the same buttons a user presses and confirming the rows afterwards. Covers:
   creating a classroom and an equipment item with an image upload, a student
-  submitting a classroom-only and an equipment-only request, and an admin
-  approving one request and rejecting the other with remarks. Modal alerts are
-  answered by the test.
+  submitting a classroom-only and an equipment-only request, an admin
+  approving one request and rejecting the other with remarks, and a student
+  opening My Reservations and confirming the cancel dialog for a pending
+  equipment request (checking that its committed stock is released). Modal
+  alerts and the custom cancel dialog are answered by the test.
 
 `UiInteractionTest` and `FreshInstallTest` rebuild the `dssc_reservation_db`
  database, so never point them at a database you want to keep.
@@ -224,7 +226,7 @@ Latest local results (MySQL 8.0.45, JDK 21.0.13, JavaFX 21.0.13):
 | Fresh install | 20 / 20 passed |
 | Migration + database/application integration | 85 / 85 passed |
 | Headless JavaFX screen load | 14 / 14 passed |
-| Headless JavaFX interaction (clicks + database rows) | 58 / 58 passed |
+| Headless JavaFX interaction (clicks + database rows) | 79 / 79 passed |
 
 ---
 
