@@ -7,6 +7,7 @@ import com.dssc.controller.auth.student.MakeReservationContentController;
 import com.dssc.controller.auth.student.StudentDashboardController;
 import com.dssc.dao.impl.ClassroomDAOImpl;
 import com.dssc.dao.impl.EquipmentDAOImpl;
+import com.dssc.dao.impl.ReservationDAOImpl;
 import com.dssc.dao.impl.UserDAOImpl;
 import com.dssc.database.DatabaseConnection;
 import com.dssc.model.Classroom;
@@ -192,6 +193,7 @@ public class UiInteractionTest extends Application {
             int[] reservationIds = submitBothReservations(student, classroom, equipment);
             reviewReservations(admin, reservationIds[0], reservationIds[1]);
             cancelEquipmentReservation(student, equipment);
+            cancelClassroomReservation(student, classroom);
 
         } catch (Throwable throwable) {
             failed++;
@@ -300,7 +302,8 @@ public class UiInteractionTest extends Application {
         StudentDashboardController dashboard = dashboardLoader.getController();
 
         int classroomReservationId = submitClassroomReservation(
-                dashboard, classroom, student);
+                dashboard, classroom, student, 7, LocalTime.of(9, 0),
+                LocalTime.of(10, 0), "Classroom-only UI interaction booking");
 
         int equipmentReservationId = submitEquipmentReservation(
                 dashboard, equipment, student, 8,
@@ -312,20 +315,24 @@ public class UiInteractionTest extends Application {
     private int submitClassroomReservation(
             StudentDashboardController dashboard,
             Classroom classroom,
-            User student) throws Exception {
+            User student,
+            int dayOffset,
+            LocalTime startTime,
+            LocalTime endTime,
+            String purpose) throws Exception {
 
         FXMLLoader loader = load(STUDENT_CONTENT + "MakeReservationContent.fxml");
         Parent root = loader.getRoot();
         MakeReservationContentController controller = loader.getController();
         controller.setDashboardController(dashboard);
 
-        LocalDate date = LocalDate.now().plusDays(7);
+        LocalDate date = LocalDate.now().plusDays(dayOffset);
         controller.setSelectedClassroom(classroom);
 
         ((DatePicker) root.lookup("#reservationDatePicker")).setValue(date);
-        combo(root, "#startTimeComboBox").setValue(LocalTime.of(9, 0));
-        combo(root, "#endTimeComboBox").setValue(LocalTime.of(10, 0));
-        text(root, "#purposeTextField").setText("Classroom-only UI interaction booking");
+        combo(root, "#startTimeComboBox").setValue(startTime);
+        combo(root, "#endTimeComboBox").setValue(endTime);
+        text(root, "#purposeTextField").setText(purpose);
 
         click(root, "Check Availability");
         Button submit = (Button) root.lookup("#submitReservationButton");
@@ -349,15 +356,15 @@ public class UiInteractionTest extends Application {
                 "Pending".equals(queryString(
                         "SELECT status FROM reservation WHERE reservation_id = ?", id)));
         check("classroom reservation keeps the typed purpose",
-                "Classroom-only UI interaction booking".equals(queryString(
+                purpose.equals(queryString(
                         "SELECT purpose FROM reservation WHERE reservation_id = ?", id)));
         check("classroom child row stores the chosen date",
                 date.toString().equals(queryString(
                         "SELECT reservation_date FROM classroom_reservation WHERE reservation_id = ?", id)));
         check("classroom child row stores the chosen time block",
-                "09:00:00".equals(queryString(
+                (startTime + ":00").equals(queryString(
                         "SELECT start_time FROM classroom_reservation WHERE reservation_id = ?", id))
-                        && "10:00:00".equals(queryString(
+                        && (endTime + ":00").equals(queryString(
                         "SELECT end_time FROM classroom_reservation WHERE reservation_id = ?", id)));
         check("classroom request has no equipment items",
                 queryInt("SELECT COUNT(*) FROM reservationitem WHERE equipment_reservation_id = ?", id) == 0);
@@ -529,13 +536,7 @@ public class UiInteractionTest extends Application {
                 new EquipmentDAOImpl().getCommittedQuantity(
                         equipment.getEquipmentId()) == 1);
 
-        // Reload the dashboard, then open My Reservations from the sidebar.
-        FXMLLoader dashboardLoader = load(STUDENT + "StudentDashboard.fxml");
-        Parent dashboardRoot = dashboardLoader.getRoot();
-        click(dashboardRoot, "My Reservations");
-        // Build the skins of the freshly loaded page so its rows are reachable.
-        dashboardRoot.applyCss();
-        dashboardRoot.layout();
+        Parent dashboardRoot = openMyReservations(student);
 
         Node row = findReservationRow(dashboardRoot, reservationCode);
         require("pending reservation row is shown in My Reservations", row != null);
@@ -560,6 +561,67 @@ public class UiInteractionTest extends Application {
         check("cancelled reservation keeps its equipment schedule row",
                 queryInt("SELECT COUNT(*) FROM equipment_reservation "
                         + "WHERE reservation_id = ?", reservationId) == 1);
+    }
+
+    // =========================================================
+    // 7. STUDENT CANCELS A PENDING CLASSROOM RESERVATION
+    // =========================================================
+
+    private void cancelClassroomReservation(User student, Classroom classroom) throws Exception {
+
+        SessionManager.setCurrentUser(student);
+
+        FXMLLoader formDashboard = load(STUDENT + "StudentDashboard.fxml");
+        LocalDate date = LocalDate.now().plusDays(10);
+        LocalTime start = LocalTime.of(13, 0);
+        LocalTime end = LocalTime.of(14, 0);
+
+        int reservationId = submitClassroomReservation(
+                formDashboard.getController(), classroom, student, 10,
+                start, end, "Classroom booking to be cancelled");
+        String reservationCode = queryString(
+                "SELECT reservation_code FROM reservation WHERE reservation_id = ?",
+                reservationId);
+
+        ReservationDAOImpl reservations = new ReservationDAOImpl();
+        check("classroom slot is unavailable while the request is pending",
+                !reservations.areResourcesAvailable(
+                        classroom.getClassroomId(), date, start, end, List.of()));
+
+        Parent dashboardRoot = openMyReservations(student);
+
+        Node row = findReservationRow(dashboardRoot, reservationCode);
+        require("pending classroom row is shown in My Reservations", row != null);
+
+        Button cancel = findButton(row, "Cancel");
+        require("cancel button is present on the classroom row", cancel != null);
+        check("cancel button is enabled for the pending classroom row", !cancel.isDisabled());
+
+        answerCancellationDialog();
+        cancel.fire();
+
+        check("classroom cancellation stores the Cancelled status",
+                "Cancelled".equals(queryString(
+                        "SELECT status FROM reservation WHERE reservation_id = ?",
+                        reservationId)));
+        check("cancelled classroom slot is available again",
+                reservations.areResourcesAvailable(
+                        classroom.getClassroomId(), date, start, end, List.of()));
+        check("cancelled classroom keeps its schedule history row",
+                queryInt("SELECT COUNT(*) FROM classroom_reservation "
+                        + "WHERE reservation_id = ?", reservationId) == 1);
+    }
+
+    /** Opens the student dashboard and clicks the My Reservations sidebar item. */
+    private Parent openMyReservations(User student) throws Exception {
+        SessionManager.setCurrentUser(student);
+        FXMLLoader loader = load(STUDENT + "StudentDashboard.fxml");
+        Parent root = loader.getRoot();
+        click(root, "My Reservations");
+        // Build the skins of the freshly loaded page so its rows are reachable.
+        root.applyCss();
+        root.layout();
+        return root;
     }
 
     /** Finds the table row that shows the given reservation code. */
