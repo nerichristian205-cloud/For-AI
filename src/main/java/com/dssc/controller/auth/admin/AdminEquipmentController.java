@@ -71,6 +71,7 @@ public class AdminEquipmentController implements AdminRefreshable {
     @FXML private Label messageLabel;
 
     private final AdminCatalogService catalogService;
+    private final ImageStorageService imageStorageService;
     private final ObservableList<Equipment> equipmentItems = FXCollections.observableArrayList();
 
     private Equipment editing;
@@ -83,7 +84,7 @@ public class AdminEquipmentController implements AdminRefreshable {
         ClassroomDAO classroomDAO = new ClassroomDAOImpl();
         EquipmentDAO equipmentDAO = new EquipmentDAOImpl();
         AdminDAO adminDAO = new AdminDAOImpl();
-        ImageStorageService imageStorageService = new ImageStorageServiceImpl();
+        this.imageStorageService = new ImageStorageServiceImpl();
         this.catalogService = new AdminCatalogServiceImpl(
                 classroomDAO, equipmentDAO, adminDAO, imageStorageService);
     }
@@ -343,14 +344,26 @@ public class AdminEquipmentController implements AdminRefreshable {
         if (selected == null) {
             return;
         }
+                try {
+            imageStorageService.validateImage(selected);
+        } catch (ImageStorageService.ImageStorageException exception) {
+            pendingImage = null;
+            imagePreview.setImage(null);
+            imagePlaceholderLabel.setVisible(true);
+            messageLabel.setText(exception.getMessage());
+            return;
+        }
+
         pendingImage = selected;
         removeExistingImage = false;
 
         Image preview = new Image(selected.toURI().toString(), false);
         if (preview.isError()) {
+            pendingImage = null;
             imagePreview.setImage(null);
             imagePlaceholderLabel.setVisible(true);
-            messageLabel.setText("This file cannot be previewed. Supported: PNG, JPG, JPEG, BMP, GIF, WebP, TIFF.");
+            messageLabel.setText(
+                    "The selected image could not be previewed. Please choose a PNG, JPG, or JPEG image.");
             return;
         }
         imagePreview.setImage(preview);

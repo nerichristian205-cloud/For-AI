@@ -18,6 +18,12 @@ import java.io.File;
  */
 public interface ImageStorageService {
 
+    /**
+     * Checks that the file is a readable PNG, JPG or JPEG image by decoding
+     * its content, not by trusting its extension.
+     */
+    void validateImage(File sourceFile) throws ImageStorageException;
+
     /** Persists a chosen file and returns the relative path to store in MySQL. */
     String saveImage(File sourceFile, String category) throws ImageStorageException;
 

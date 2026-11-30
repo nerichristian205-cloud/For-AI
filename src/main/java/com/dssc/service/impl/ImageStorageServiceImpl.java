@@ -22,6 +22,7 @@ import java.io.InputStream;
 import java.net.URL;
 import java.util.Iterator;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -35,22 +36,25 @@ import java.util.UUID;
  * -Ddssc.images.dir, then DSSC_IMAGES_DIR, then <user.home>/DSSCReserve/images,
  * so the same build keeps working after a restart on the same machine.
  *
- * Formats: JavaFX display formats (PNG/JPEG/BMP/GIF) are stored as-is when no
- * resizing is needed. All other formats decoded by ImageIO + the TwelveMonkeys
- * plugins (WebP, TIFF) are normalised to PNG. HEIC, AVIF and SVG are not
- * decodable by this stack; they are rejected with a clear English message.
+ * Formats: PNG, JPG and JPEG only. The extension filter narrows the file
+ * chooser, but the decisive check is the decoded content: ImageIO must
+ * identify the file as a PNG or JPEG image. BMP, GIF, WebP, TIFF, SVG and
+ * every other format are rejected with a clear English message. Images that
+ * need downscaling are re-encoded as PNG.
  */
 public class ImageStorageServiceImpl implements ImageStorageService {
 
     private static final int MAX_DIMENSION = 1600;
     private static final long MAX_FILE_BYTES = 20L * 1024 * 1024;
+    private static final Set<String> SUPPORTED_FORMATS = Set.of("png", "jpeg", "jpg");
+    private static final String SUPPORTED_FORMATS_MESSAGE =
+            "Unsupported image format. Please choose a PNG, JPG, or JPEG image.";
 
     private final File imagesRoot;
     private BufferedImage placeholderCache;
 
     public ImageStorageServiceImpl() {
         this.imagesRoot = resolveImagesRoot();
-        ImageIO.scanForPlugins(); // loads TwelveMonkeys plugins when present
     }
 
     private static File resolveImagesRoot() {
@@ -79,9 +83,15 @@ public class ImageStorageServiceImpl implements ImageStorageService {
     // ------------------------------------------------------------------
 
     @Override
-    public String saveImage(File sourceFile, String category)
-            throws ImageStorageException {
+    public void validateImage(File sourceFile) throws ImageStorageException {
+        readImage(sourceFile);
+    }
 
+    /**
+     * Decodes the file and confirms ImageIO identified it as PNG or JPEG.
+     * A renamed file is judged by its bytes, never by its extension.
+     */
+    private DecodedImage readImage(File sourceFile) throws ImageStorageException {
         if (sourceFile == null || !sourceFile.isFile()) {
             throw new ImageStorageException("Please choose an image file to upload.");
         }
@@ -89,30 +99,44 @@ public class ImageStorageServiceImpl implements ImageStorageService {
             throw new ImageStorageException("The image is too large. Please choose a file smaller than 20 MB.");
         }
 
-        BufferedImage decoded;
-        String format;
         try (ImageInputStream input = ImageIO.createImageInputStream(sourceFile)) {
             if (input == null) {
-                throw new ImageStorageException("The selected file is not a readable image.");
+                throw new ImageStorageException(SUPPORTED_FORMATS_MESSAGE);
             }
             Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
             if (!readers.hasNext()) {
-                throw new ImageStorageException(
-                        "Unsupported or corrupted image. Use PNG, JPG, JPEG, BMP, GIF, WebP or TIFF.");
+                throw new ImageStorageException(SUPPORTED_FORMATS_MESSAGE);
             }
             ImageReader reader = readers.next();
-            format = reader.getFormatName().toLowerCase(Locale.ROOT);
-            reader.setInput(input, true, true);
-            decoded = reader.read(0);
-            reader.dispose();
+            try {
+                String format = reader.getFormatName().toLowerCase(Locale.ROOT);
+                if (!SUPPORTED_FORMATS.contains(format)) {
+                    throw new ImageStorageException(SUPPORTED_FORMATS_MESSAGE);
+                }
+                reader.setInput(input, true, true);
+                BufferedImage decoded = reader.read(0);
+                if (decoded == null || decoded.getWidth() <= 0 || decoded.getHeight() <= 0) {
+                    throw new ImageStorageException(
+                            "The selected image could not be read. Please choose a valid PNG, JPG, or JPEG image.");
+                }
+                return new DecodedImage(decoded, format);
+            } finally {
+                reader.dispose();
+            }
+        } catch (ImageStorageException exception) {
+            throw exception;
         } catch (IOException | RuntimeException exception) {
-            throw new ImageStorageException(
-                    "Unsupported or corrupted image. Use PNG, JPG, JPEG, BMP, GIF, WebP or TIFF.", exception);
+            throw new ImageStorageException(SUPPORTED_FORMATS_MESSAGE, exception);
         }
+    }
 
-        if (decoded == null || decoded.getWidth() <= 0 || decoded.getHeight() <= 0) {
-            throw new ImageStorageException("The selected image could not be read.");
-        }
+    @Override
+    public String saveImage(File sourceFile, String category)
+            throws ImageStorageException {
+
+        DecodedImage decodedImage = readImage(sourceFile);
+        BufferedImage decoded = decodedImage.image();
+        String format = decodedImage.format();
 
         // Proportional downscale only: no cropping, no stretching.
         boolean resized = false;
@@ -126,17 +150,12 @@ public class ImageStorageServiceImpl implements ImageStorageService {
             resized = true;
         }
 
-        boolean javafxFormat = switch (format) {
-            case "png", "jpeg", "jpg", "bmp", "gif" -> true;
-            default -> false;
-        };
-
         File directory = getCategoryDirectory(category);
         String baseName = ("equipment".equalsIgnoreCase(category) ? "equipment-" : "classroom-")
                 + UUID.randomUUID();
 
         try {
-            if (javafxFormat && !resized) {
+            if (!resized) {
                 String extension = "jpg".equals(format) ? "jpg" : format;
                 File target = new File(directory, baseName + "." + extension);
                 java.nio.file.Files.copy(sourceFile.toPath(), target.toPath());
@@ -148,6 +167,9 @@ public class ImageStorageServiceImpl implements ImageStorageService {
         } catch (IOException exception) {
             throw new ImageStorageException("Failed to save the image file. Please try again.", exception);
         }
+    }
+
+    private record DecodedImage(BufferedImage image, String format) {
     }
 
     private BufferedImage scale(BufferedImage source, int width, int height) {

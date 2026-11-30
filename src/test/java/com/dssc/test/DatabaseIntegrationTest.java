@@ -295,6 +295,17 @@ public final class DatabaseIntegrationTest {
         check("image file deleted after removal",
                 imageStorage.resolveImageFile(secondImagePath) == null);
 
+        // JPEG is one of the three supported formats.
+        File jpeg = createImage("room3.jpeg", 800, 600, "jpeg");
+        check("JPEG image uploaded",
+                catalogService.saveClassroom(savedRoom, jpeg, false).isSuccess());
+        savedRoom = classroomDAO.findById(roomId);
+        String jpegPath = savedRoom.getImagePath();
+        check("JPEG image stored on disk",
+                imageStorage.resolveImageFile(jpegPath) != null);
+        check("JPEG stored with a jpg/jpeg extension",
+                jpegPath != null && (jpegPath.endsWith(".jpg") || jpegPath.endsWith(".jpeg")));
+
         // Unsupported file is rejected with an English message.
         File textFile = Files.createTempFile("not-an-image", ".txt").toFile();
         Files.writeString(textFile.toPath(), "this is not an image");
@@ -305,6 +316,14 @@ public final class DatabaseIntegrationTest {
             check("non-image upload rejected: " + exception.getMessage(),
                     exception.getMessage().toLowerCase().contains("unsupported"));
         }
+
+        // Only actual PNG/JPEG content is accepted; other formats are rejected
+        // even when the file name looks supported.
+        checkImageRejected(createImage("room.bmp", 40, 40, "bmp"), "BMP upload");
+        checkImageRejected(createImage("room.gif", 40, 40, "gif"), "GIF upload");
+        checkImageRejected(createImage("room.tiff", 40, 40, "tiff"), "TIFF upload");
+        checkImageRejected(createImage("looks-like.png", 40, 40, "bmp"),
+                "BMP disguised as .png");
 
         // --------------------------------------------------------------
         // 5. Equipment management and availability
@@ -624,6 +643,16 @@ public final class DatabaseIntegrationTest {
         File file = new File(Files.createTempDirectory("dssc-img-").toFile(), name);
         ImageIO.write(image, format, file);
         return file;
+    }
+
+    private static void checkImageRejected(File file, String label) {
+        try {
+            imageStorage.saveImage(file, "classrooms");
+            check(label + " rejected", false);
+        } catch (ImageStorageService.ImageStorageException exception) {
+            check(label + " rejected: " + exception.getMessage(),
+                    exception.getMessage().contains("PNG, JPG, or JPEG"));
+        }
     }
 
     private static void check(String name, boolean condition) {

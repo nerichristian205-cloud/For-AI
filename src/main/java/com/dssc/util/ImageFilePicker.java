@@ -22,10 +22,9 @@ public interface ImageFilePicker {
         return owner -> {
             FileChooser chooser = new FileChooser();
             chooser.setTitle(title);
-            chooser.getExtensionFilters().addAll(
-                    new FileChooser.ExtensionFilter("Image files",
-                            "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.webp", "*.tif", "*.tiff"),
-                    new FileChooser.ExtensionFilter("All files", "*.*"));
+            chooser.getExtensionFilters().add(
+                    new FileChooser.ExtensionFilter("PNG, JPG, JPEG images",
+                            "*.png", "*.jpg", "*.jpeg"));
             return chooser.showOpenDialog(owner);
         };
     }

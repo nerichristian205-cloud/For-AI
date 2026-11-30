@@ -120,9 +120,8 @@ Existing plain-text rows are accepted once and upgraded on the next login.
    the dependencies; the original IntelliJ layout is preserved).
 2. Project SDK: **JDK 21**. Add the JavaFX 21.0.13 SDK as a library and set VM
    options `--module-path <javafx-sdk>/lib --add-modules javafx.controls,javafx.fxml,javafx.swing`.
-3. Add the libraries: `mysql-connector-j-9.5.0.jar` and, for WebP/TIFF images,
-   the TwelveMonkeys `imageio-webp`, `imageio-tiff`, `imageio-bmp` jars
-   (plus their `common-*` and `imageio-core` dependencies).
+3. Add the library `mysql-connector-j-9.5.0.jar` (Maven resolves it). No extra
+   image libraries are needed: image validation uses the JDK's ImageIO.
 4. Create the database. Easiest: import the single file
    `database/dumps/dssc_reservation_db.sql` (creates the schema, view, seed and
    admin). Manual alternative: run `01_schema.sql` then
@@ -158,10 +157,13 @@ first sign-in.
 * Display always uses `Image.preserveRatio = true` with bounded
   `fitWidth`/`fitHeight`, so images are centred, complete, never cropped,
   stretched or zoomed. A generated placeholder appears when no image exists.
-* Decoders: PNG, JPG/JPEG, BMP, GIF out of the box; WebP and TIFF through the
-  TwelveMonkeys ImageIO plugins (normalised to PNG).
-  **HEIC, AVIF and SVG are not supported** by this Java ImageIO stack; they are
-  rejected with an English message instead of crashing.
+* Formats: **PNG, JPG and JPEG only**. The file chooser lists just those
+  extensions, and the upload is also validated by decoding the actual image
+  content, so a renamed file is judged by its bytes. BMP, GIF, WebP, TIFF,
+  HEIC, AVIF, SVG and all other formats are rejected with the English message
+  "Unsupported image format. Please choose a PNG, JPG, or JPEG image."
+* Validation and processing use the JDK's `ImageIO`; display uses JavaFX
+  `Image`/`ImageView`. Images that need downscaling are re-encoded as PNG.
 
 ---
 
@@ -173,7 +175,8 @@ files to a real MySQL 8.0 server and drives the production DAOs/services:
 * migration preservation and schema normalisation;
 * registration, PBKDF2 hashing, login, inactive accounts, legacy upgrade;
 * classroom CRUD, duplicate codes, deletion guards, status toggle;
-* image upload, proportional resize, replace, remove, unsupported file;
+* image upload, proportional resize, replace, remove; PNG/JPG/JPEG accepted;
+  BMP, GIF, TIFF and a BMP renamed to `.png` rejected by content;
 * equipment CRUD, live availability, stock floor;
 * classroom booking, overlap and past-date rejection;
 * equipment-only booking with multiple items, overbooking and period checks;
@@ -238,7 +241,7 @@ Latest local results (MySQL 8.0.45, JDK 21.0.13, JavaFX 21.0.13):
 | --- | --- |
 | Fresh install | 20 / 20 passed |
 | Import-only dump | 24 / 24 passed |
-| Migration + database/application integration | 85 / 85 passed |
+| Migration + database/application integration | 92 / 92 passed |
 | Headless JavaFX screen load | 14 / 14 passed |
 | Headless JavaFX interaction (clicks + database rows) | 95 / 95 passed |
 
