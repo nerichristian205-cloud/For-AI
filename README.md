@@ -80,6 +80,7 @@ Scripts (run in this order):
 | `database/01_schema.sql` | Full 1NF/2NF/3NF schema for a **fresh** install |
 | `database/02_migrate_from_legacy.sql` | Safe migration of the existing database (backs up old rows, copies schedules into child tables, then drops the mixed columns) |
 | `database/03_seed_reference_data.sql` | Roles, buildings, categories, starter inventory and the first admin account |
+| `database/dumps/dssc_reservation_db.sql` | Single-file import-only dump: schema + view + reference data + starter inventory + first admin. Import this one file and nothing else. |
 | `database/legacy/*.sql` | Original dumps, kept as the migration reference and test fixture (passwords masked) |
 
 Normalized structure:
@@ -119,9 +120,13 @@ Existing plain-text rows are accepted once and upgraded on the next login.
 3. Add the libraries: `mysql-connector-j-9.5.0.jar` and, for WebP/TIFF images,
    the TwelveMonkeys `imageio-webp`, `imageio-tiff`, `imageio-bmp` jars
    (plus their `common-*` and `imageio-core` dependencies).
-4. Create the database: run `01_schema.sql` then `03_seed_reference_data.sql`
-   for a new install, or `02_migrate_from_legacy.sql` then the seed for the
-   existing database.
+4. Create the database. Easiest: import the single file
+   `database/dumps/dssc_reservation_db.sql` (creates the schema, view, seed and
+   admin). Manual alternative: run `01_schema.sql` then
+   `03_seed_reference_data.sql` for a new install, or
+   `02_migrate_from_legacy.sql` then the seed for the existing database.
+   See `database/dumps/README.md` for Workbench, phpMyAdmin and command-line
+   import steps.
 5. Set the connection (never hard-coded):
 
    ```
