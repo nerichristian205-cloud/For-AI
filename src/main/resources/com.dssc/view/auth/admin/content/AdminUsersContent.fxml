@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  Manage Users (design reference: 12-admin-manage-users.png).
+  fx:controller -> AdminUsersController
+  Read-only account list with search and role/status filters.
+  The only write action is Activate / Deactivate; admin accounts cannot be
+  self-registered, so there is no create form here.
+-->
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox spacing="16.0" xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.dssc.controller.auth.admin.AdminUsersController">
+
+    <HBox alignment="CENTER_LEFT" spacing="12.0">
+        <children>
+            <TextField fx:id="searchField" prefWidth="300.0" promptText="Search name or school ID..."/>
+            <ComboBox fx:id="roleFilter" prefWidth="150.0" promptText="All Roles"/>
+            <ComboBox fx:id="statusFilter" prefWidth="150.0" promptText="All Status"/>
+            <Label styleClass="hint-text" text="Admin accounts cannot be self-registered."/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Label fx:id="countLabel" styleClass="hint-text" text=""/>
+        </children>
+    </HBox>
+
+    <VBox spacing="10.0" styleClass="card" VBox.vgrow="ALWAYS">
+        <children>
+            <Label styleClass="card-title" text="Accounts"/>
+            <TableView fx:id="userTable" VBox.vgrow="ALWAYS">
+                <columns>
+                    <TableColumn fx:id="nameColumn" prefWidth="200.0" text="Name"/>
+                    <TableColumn fx:id="schoolIdColumn" prefWidth="130.0" text="School ID"/>
+                    <TableColumn fx:id="emailColumn" prefWidth="210.0" text="Email"/>
+                    <TableColumn fx:id="roleColumn" prefWidth="110.0" text="Role"/>
+                    <TableColumn fx:id="statusColumn" prefWidth="100.0" text="Status"/>
+                    <TableColumn fx:id="actionColumn" prefWidth="140.0" text="Action"/>
+                </columns>
+                <columnResizePolicy>
+                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                </columnResizePolicy>
+            </TableView>
+            <Label fx:id="messageLabel" styleClass="error-text" text=""/>
+        </children>
+    </VBox>
+</VBox>

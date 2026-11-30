@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<StackPane fx:id="overlay"
+           styleClass="dlg-overlay"
+           stylesheets="@../../../../css/student/view-reservation-details.css"
+           xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.dssc.controller.auth.student.ViewReservationDetailsController">
+
+    <children>
+
+        <StackPane fx:id="dialogCard"
+                   maxWidth="500.0"
+                   prefWidth="500.0"
+                   styleClass="dlg-card-container">
+
+            <children>
+
+                <VBox fx:id="whiteCard"
+                      alignment="TOP_CENTER"
+                      spacing="13.0"
+                      styleClass="dlg-card">
+
+                    <padding>
+                        <Insets top="32.0"
+                                right="28.0"
+                                bottom="25.0"
+                                left="28.0"/>
+                    </padding>
+
+                    <!-- INFORMATION ICON -->
+                    <StackPane maxHeight="76.0"
+                               maxWidth="76.0"
+                               minHeight="76.0"
+                               minWidth="76.0"
+                               styleClass="dlg-icon-ring">
+
+                        <children>
+                            <StackPane maxHeight="54.0"
+                                       maxWidth="54.0"
+                                       minHeight="54.0"
+                                       minWidth="54.0"
+                                       styleClass="dlg-icon-circle">
+
+                                <children>
+                                    <Label text="i"
+                                           styleClass="dlg-icon-text"/>
+                                </children>
+                            </StackPane>
+                        </children>
+                    </StackPane>
+
+                    <!-- TITLE -->
+                    <Label text="Reservation Details"
+                           styleClass="dlg-title">
+
+                        <VBox.margin>
+                            <Insets top="3.0"/>
+                        </VBox.margin>
+                    </Label>
+
+                    <!-- SUBTITLE -->
+                    <Label text="Here are the details of your reservation."
+                           styleClass="dlg-subtitle">
+
+                        <VBox.margin>
+                            <Insets top="2.0"/>
+                        </VBox.margin>
+                    </Label>
+
+                    <!-- DETAILS CARD -->
+                    <VBox fx:id="detailsBox"
+                          spacing="0.0"
+                          styleClass="dlg-details">
+
+                        <VBox.margin>
+                            <Insets top="7.0"/>
+                        </VBox.margin>
+
+                        <padding>
+                            <Insets top="14.0"
+                                    right="24.0"
+                                    bottom="18.0"
+                                    left="24.0"/>
+                        </padding>
+
+                        <!-- RESERVATION ID -->
+                        <HBox alignment="CENTER_LEFT"
+                              styleClass="dlg-info-row">
+
+                            <children>
+                                <Label text="Reservation ID"
+                                       styleClass="dlg-key"/>
+
+                                <Region HBox.hgrow="ALWAYS"/>
+
+                                <Label fx:id="lblReservationId"
+                                       styleClass="dlg-value"/>
+                            </children>
+                        </HBox>
+
+                        <!-- CLASSROOM -->
+                        <HBox alignment="CENTER_LEFT"
+                              styleClass="dlg-info-row">
+
+                            <children>
+                                <Label text="Classroom"
+                                       styleClass="dlg-key"/>
+
+                                <Region HBox.hgrow="ALWAYS"/>
+
+                                <Label fx:id="lblClassroom"
+                                       styleClass="dlg-value"/>
+                            </children>
+                        </HBox>
+
+                        <!-- EQUIPMENT -->
+                        <HBox alignment="TOP_LEFT"
+                              styleClass="dlg-info-row">
+
+                            <children>
+                                <Label text="Equipment"
+                                       styleClass="dlg-key"/>
+
+                                <Region HBox.hgrow="ALWAYS"/>
+
+                                <Label fx:id="lblEquipment"
+                                       maxWidth="300.0"
+                                       wrapText="true"
+                                       styleClass="dlg-value"/>
+                            </children>
+                        </HBox>
+
+                        <!-- RESERVATION DATE -->
+                        <HBox alignment="CENTER_LEFT"
+                              styleClass="dlg-info-row">
+
+                            <children>
+                                <Label text="Date"
+                                       styleClass="dlg-key"/>
+
+                                <Region HBox.hgrow="ALWAYS"/>
+
+                                <Label fx:id="lblDate"
+                                       styleClass="dlg-value"/>
+                            </children>
+                        </HBox>
+
+                        <!-- RESERVATION TIME -->
+                        <HBox alignment="CENTER_LEFT"
+                              styleClass="dlg-info-row">
+
+                            <children>
+                                <Label text="Time"
+                                       styleClass="dlg-key"/>
+
+                                <Region HBox.hgrow="ALWAYS"/>
+
+                                <Label fx:id="lblTime"
+                                       styleClass="dlg-value"/>
+                            </children>
+                        </HBox>
+
+                        <!-- EQUIPMENT RETURN SCHEDULE -->
+                        <HBox alignment="CENTER_LEFT"
+                              styleClass="dlg-info-row">
+
+                            <children>
+                                <Label text="Return Schedule"
+                                       styleClass="dlg-key"/>
+
+                                <Region HBox.hgrow="ALWAYS"/>
+
+                                <Label fx:id="lblReturnSchedule"
+                                       maxWidth="230.0"
+                                       wrapText="true"
+                                       styleClass="dlg-value"/>
+                            </children>
+                        </HBox>
+
+                        <!-- STATUS -->
+                        <HBox alignment="CENTER_LEFT"
+                              styleClass="dlg-info-row">
+
+                            <children>
+                                <Label text="Status"
+                                       styleClass="dlg-key"/>
+
+                                <Region HBox.hgrow="ALWAYS"/>
+
+                                <Label fx:id="lblStatus"
+                                       alignment="CENTER"
+                                       minWidth="112.0"
+                                       prefWidth="112.0"
+                                       styleClass="dlg-status-badge"/>
+                            </children>
+                        </HBox>
+
+                        <!-- DIVIDER -->
+                        <Region minHeight="1.0"
+                                prefHeight="1.0"
+                                maxHeight="1.0"
+                                styleClass="dlg-divider">
+
+                            <VBox.margin>
+                                <Insets top="12.0"
+                                        bottom="14.0"/>
+                            </VBox.margin>
+                        </Region>
+
+                        <!-- PURPOSE -->
+                        <Label text="Purpose"
+                               styleClass="dlg-key"/>
+
+                        <Label fx:id="lblPurpose"
+                               maxWidth="520.0"
+                               wrapText="true"
+                               styleClass="dlg-purpose-value">
+
+                            <VBox.margin>
+                                <Insets top="8.0"/>
+                            </VBox.margin>
+                        </Label>
+
+                    </VBox>
+
+                    <!-- CLOSE BUTTON -->
+                    <Button fx:id="btnClose"
+                            text="Close"
+                            maxWidth="Infinity"
+                            minHeight="52.0"
+                            prefHeight="52.0"
+                            styleClass="dlg-btn-close"
+                            onAction="#handleClose">
+
+                        <VBox.margin>
+                            <Insets top="11.0"/>
+                        </VBox.margin>
+                    </Button>
+
+                </VBox>
+
+                <!-- CLOSE ICON -->
+                <Button fx:id="btnCloseIcon"
+                        maxHeight="36.0"
+                        maxWidth="36.0"
+                        minHeight="36.0"
+                        minWidth="36.0"
+                        styleClass="dlg-icon-close"
+                        onAction="#handleClose"
+                        StackPane.alignment="TOP_RIGHT">
+
+                    <StackPane.margin>
+                        <Insets right="12.0"
+                                top="12.0"/>
+                    </StackPane.margin>
+
+                    <graphic>
+                        <SVGPath content="M0,0 L16,16 M16,0 L0,16"
+                                 fill="TRANSPARENT"
+                                 stroke="#7687A4"
+                                 strokeLineCap="ROUND"
+                                 strokeWidth="2.0"/>
+                    </graphic>
+                </Button>
+
+            </children>
+        </StackPane>
+
+    </children>
+</StackPane>

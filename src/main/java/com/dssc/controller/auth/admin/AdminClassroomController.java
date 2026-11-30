@@ -1,0 +1,428 @@
+package com.dssc.controller.auth.admin;
+
+import com.dssc.dao.AdminDAO;
+import com.dssc.dao.ClassroomDAO;
+import com.dssc.dao.EquipmentDAO;
+import com.dssc.dao.impl.AdminDAOImpl;
+import com.dssc.dao.impl.ClassroomDAOImpl;
+import com.dssc.dao.impl.EquipmentDAOImpl;
+import com.dssc.model.Classroom;
+import com.dssc.model.LookupItem;
+import com.dssc.model.OperationResult;
+import com.dssc.service.AdminCatalogService;
+import com.dssc.service.ImageStorageService;
+import com.dssc.service.impl.AdminCatalogServiceImpl;
+import com.dssc.service.impl.ImageStorageServiceImpl;
+import com.dssc.util.DisplayFormat;
+
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
+
+import java.io.File;
+import java.util.List;
+
+/**
+ * Admin Classroom Management.
+ *
+ * Create / read / update / delete the classroom table, including exactly one
+ * primary image per record. Images are stored on disk by ImageStorageService
+ * and only the relative path is written to classroom.image_path.
+ *
+ * Flow: FXML -> this controller -> AdminCatalogService -> ClassroomDAO -> MySQL.
+ */
+public class AdminClassroomController implements AdminRefreshable {
+
+    @FXML private TableView<Classroom> classroomTable;
+    @FXML private TableColumn<Classroom, Classroom> imageColumn;
+    @FXML private TableColumn<Classroom, String> nameColumn;
+    @FXML private TableColumn<Classroom, Integer> capacityColumn;
+    @FXML private TableColumn<Classroom, String> statusColumn;
+    @FXML private TableColumn<Classroom, Classroom> actionsColumn;
+
+    @FXML private Label formTitleLabel;
+    @FXML private TextField nameField;
+    @FXML private TextField codeField;
+    @FXML private TextField capacityField;
+    @FXML private TextArea descriptionArea;
+    @FXML private ComboBox<LookupItem> categoryCombo;
+    @FXML private ComboBox<LookupItem> buildingCombo;
+    @FXML private ComboBox<String> statusCombo;
+    @FXML private ImageView imagePreview;
+    @FXML private Label imagePlaceholderLabel;
+    @FXML private Label messageLabel;
+
+    private final AdminCatalogService catalogService;
+    private final ObservableList<Classroom> classrooms = FXCollections.observableArrayList();
+
+    private Classroom editing;
+    private File pendingImage;
+    private boolean removeExistingImage;
+
+    public AdminClassroomController() {
+        ClassroomDAO classroomDAO = new ClassroomDAOImpl();
+        EquipmentDAO equipmentDAO = new EquipmentDAOImpl();
+        AdminDAO adminDAO = new AdminDAOImpl();
+        ImageStorageService imageStorageService = new ImageStorageServiceImpl();
+        this.catalogService = new AdminCatalogServiceImpl(
+                classroomDAO, equipmentDAO, adminDAO, imageStorageService);
+    }
+
+    @FXML
+    public void initialize() {
+        statusCombo.setItems(FXCollections.observableArrayList("Active", "Inactive"));
+        configureColumns();
+        classroomTable.setItems(classrooms);
+        classroomTable.setPlaceholder(new Label("No classrooms yet. Add the first classroom."));
+        loadLookups();
+        refreshData();
+        resetForm();
+    }
+
+    private void loadLookups() {
+        try {
+            categoryCombo.setItems(FXCollections.observableArrayList(
+                    catalogService.getClassroomCategories()));
+            buildingCombo.setItems(FXCollections.observableArrayList(
+                    catalogService.getBuildings()));
+        } catch (Exception exception) {
+            messageLabel.setText("Unable to load categories or buildings.");
+        }
+    }
+
+    // =========================================================
+    // TABLE
+    // =========================================================
+
+    private void configureColumns() {
+        imageColumn.setCellValueFactory(data -> new SimpleObjectProperty<>(data.getValue()));
+        imageColumn.setCellFactory(column -> new TableCell<>() {
+            private final ImageView view = new ImageView();
+            {
+                view.setFitWidth(44);
+                view.setFitHeight(44);
+                view.setPreserveRatio(true); // no cropping, no stretching
+                view.setSmooth(true);
+            }
+
+            @Override
+            protected void updateItem(Classroom classroom, boolean empty) {
+                super.updateItem(classroom, empty);
+                if (empty || classroom == null) {
+                    setGraphic(null);
+                    return;
+                }
+                Image image = catalogService.loadImage(classroom.getImagePath());
+                view.setImage(image != null ? image : catalogService.getPlaceholder());
+                setGraphic(view);
+            }
+        });
+
+        nameColumn.setCellValueFactory(data -> new SimpleStringProperty(
+                data.getValue().getClassroomName()));
+        nameColumn.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String name, boolean empty) {
+                super.updateItem(name, empty);
+                if (empty || name == null) {
+                    setGraphic(null);
+                    return;
+                }
+                Classroom classroom = getTableView().getItems().get(getIndex());
+                Label title = new Label(name);
+                title.getStyleClass().add("cell-title");
+                Label subtitle = new Label(classroom.getClassroomCode()
+                        + (classroom.getBuildingName() == null ? "" : " · " + classroom.getBuildingName()));
+                subtitle.getStyleClass().add("cell-subtitle");
+                setGraphic(new VBox(2, title, subtitle));
+                setText(null);
+            }
+        });
+
+        capacityColumn.setCellValueFactory(data ->
+                new SimpleObjectProperty<>(data.getValue().getCapacity()));
+
+        statusColumn.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getStatus()));
+        statusColumn.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String status, boolean empty) {
+                super.updateItem(status, empty);
+                if (empty || status == null) {
+                    setGraphic(null);
+                    return;
+                }
+                Label badge = new Label(status);
+                badge.getStyleClass().addAll(DisplayFormat.activeStyleClass(status).split(", "));
+                setGraphic(badge);
+                setText(null);
+            }
+        });
+
+        actionsColumn.setCellValueFactory(data -> new SimpleObjectProperty<>(data.getValue()));
+        actionsColumn.setCellFactory(column -> new TableCell<>() {
+            private final Button view = new Button("View");
+            private final Button edit = new Button("Edit");
+            private final Button delete = new Button("Delete");
+            private final HBox box = new HBox(6, view, edit, delete);
+            {
+                view.getStyleClass().add("mini-button");
+                edit.getStyleClass().add("mini-button");
+                delete.getStyleClass().add("mini-button-danger");
+                view.setOnAction(event -> showDetails(getItem()));
+                edit.setOnAction(event -> selectForEdit(getItem()));
+                delete.setOnAction(event -> confirmDelete(getItem()));
+            }
+
+            @Override
+            protected void updateItem(Classroom classroom, boolean empty) {
+                super.updateItem(classroom, empty);
+                setGraphic(empty || classroom == null ? null : box);
+            }
+        });
+
+        classroomTable.getSelectionModel().selectedItemProperty().addListener(
+                (observable, previous, selected) -> {
+                    if (selected != null) {
+                        selectForEdit(selected);
+                    }
+                });
+    }
+
+    @Override
+    public void refreshData() {
+        classrooms.setAll(catalogService.getClassrooms());
+    }
+
+    // =========================================================
+    // FORM
+    // =========================================================
+
+    private void selectForEdit(Classroom classroom) {
+        if (classroom == null) {
+            return;
+        }
+        editing = classroom;
+        removeExistingImage = false;
+        pendingImage = null;
+
+        formTitleLabel.setText("Edit Classroom");
+        nameField.setText(classroom.getClassroomName());
+        codeField.setText(classroom.getClassroomCode());
+        capacityField.setText(String.valueOf(classroom.getCapacity()));
+        descriptionArea.setText(classroom.getDescription());
+        statusCombo.setValue(classroom.getStatus() == null ? "Active" : classroom.getStatus());
+        selectLookup(categoryCombo, classroom.getCategoryId());
+        selectLookup(buildingCombo, classroom.getBuildingId());
+        messageLabel.setText("");
+        showImage(classroom.getImagePath());
+    }
+
+    private void selectLookup(ComboBox<LookupItem> combo, int id) {
+        for (LookupItem item : combo.getItems()) {
+            if (item.getId() == id) {
+                combo.setValue(item);
+                return;
+            }
+        }
+    }
+
+    private void showImage(String path) {
+        Image image = catalogService.loadImage(path);
+        imagePreview.setImage(image);
+        imagePlaceholderLabel.setVisible(image == null);
+    }
+
+    @FXML
+    private void handleNew() {
+        resetForm();
+    }
+
+    private void resetForm() {
+        editing = null;
+        pendingImage = null;
+        removeExistingImage = false;
+        formTitleLabel.setText("Add Classroom");
+        nameField.clear();
+        codeField.clear();
+        capacityField.clear();
+        descriptionArea.clear();
+        statusCombo.setValue("Active");
+        if (!categoryCombo.getItems().isEmpty()) {
+            categoryCombo.setValue(categoryCombo.getItems().get(0));
+        }
+        if (!buildingCombo.getItems().isEmpty()) {
+            buildingCombo.setValue(buildingCombo.getItems().get(0));
+        }
+        messageLabel.setText("");
+        imagePreview.setImage(null);
+        imagePlaceholderLabel.setVisible(true);
+        classroomTable.getSelectionModel().clearSelection();
+    }
+
+    @FXML
+    private void handleSave() {
+        messageLabel.setText("");
+
+        int capacity;
+        try {
+            capacity = Integer.parseInt(capacityField.getText().trim());
+        } catch (NumberFormatException exception) {
+            messageLabel.setText("Capacity must be a whole number.");
+            return;
+        }
+
+        LookupItem category = categoryCombo.getValue();
+        LookupItem building = buildingCombo.getValue();
+        if (category == null || building == null) {
+            messageLabel.setText("Please select a category and a building.");
+            return;
+        }
+
+        Classroom classroom = new Classroom();
+        if (editing != null) {
+            classroom.setClassroomId(editing.getClassroomId());
+            // Keep the existing image unless a new file or a removal was chosen.
+            classroom.setImagePath(editing.getImagePath());
+        }
+        classroom.setClassroomName(nameField.getText());
+        classroom.setClassroomCode(codeField.getText());
+        classroom.setCapacity(capacity);
+        classroom.setDescription(descriptionArea.getText());
+        classroom.setCategoryId(category.getId());
+        classroom.setBuildingId(building.getId());
+        classroom.setStatus(statusCombo.getValue() == null ? "Active" : statusCombo.getValue());
+
+        OperationResult result = catalogService.saveClassroom(
+                classroom, pendingImage, removeExistingImage);
+
+        if (result.isSuccess()) {
+            refreshData();
+            resetForm();
+            showInfo(result.getMessage());
+        } else {
+            messageLabel.setText(result.getMessage());
+        }
+    }
+
+    @FXML
+    private void handleCancel() {
+        resetForm();
+    }
+
+    @FXML
+    private void handleUploadImage() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Select Classroom Image");
+        chooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Image files",
+                        "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.webp", "*.tif", "*.tiff"),
+                new FileChooser.ExtensionFilter("All files", "*.*"));
+
+        File selected = chooser.showOpenDialog(null);
+        if (selected == null) {
+            return;
+        }
+        pendingImage = selected;
+        removeExistingImage = false;
+        Image preview = new Image(selected.toURI().toString(), false);
+        if (preview.isError()) {
+            imagePreview.setImage(null);
+            imagePlaceholderLabel.setVisible(true);
+            messageLabel.setText("This file cannot be previewed. Supported: PNG, JPG, JPEG, BMP, GIF, WebP, TIFF.");
+            return;
+        }
+        imagePreview.setImage(preview);
+        imagePlaceholderLabel.setVisible(false);
+        messageLabel.setText("New image selected. Save to store it.");
+    }
+
+    @FXML
+    private void handleRemoveImage() {
+        pendingImage = null;
+        removeExistingImage = true;
+        imagePreview.setImage(null);
+        imagePlaceholderLabel.setVisible(true);
+        messageLabel.setText("The image will be removed when you save.");
+    }
+
+    private void confirmDelete(Classroom classroom) {
+        if (classroom == null) {
+            messageLabel.setText("Please select a classroom to delete.");
+            return;
+        }
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
+                "Delete " + classroom.getClassroomName() + "? This cannot be undone.",
+                ButtonType.CANCEL, ButtonType.OK);
+        alert.setTitle("Delete Classroom");
+        alert.setHeaderText(null);
+        alert.showAndWait().ifPresent(choice -> {
+            if (choice == ButtonType.OK) {
+                OperationResult result = catalogService.deleteClassroom(classroom.getClassroomId());
+                if (result.isSuccess()) {
+                    refreshData();
+                    resetForm();
+                    showInfo(result.getMessage());
+                } else {
+                    messageLabel.setText(result.getMessage());
+                }
+            }
+        });
+    }
+
+    /** Read-only details dialog: one image plus the record's fields. */
+    private void showDetails(Classroom classroom) {
+        if (classroom == null) {
+            return;
+        }
+        ImageView preview = new ImageView();
+        Image image = catalogService.loadImage(classroom.getImagePath());
+        preview.setImage(image != null ? image : catalogService.getPlaceholder());
+        preview.setFitWidth(260);
+        preview.setFitHeight(170);
+        preview.setPreserveRatio(true); // complete image, never cropped
+        preview.setSmooth(true);
+
+        Label details = new Label(
+                classroom.getClassroomName() + " (" + classroom.getClassroomCode() + ")\n"
+                        + "Category: " + classroom.getCategoryName() + "\n"
+                        + "Building: " + classroom.getBuildingName() + "\n"
+                        + "Capacity: " + classroom.getCapacity() + "\n"
+                        + "Status: " + classroom.getStatus() + "\n\n"
+                        + (classroom.getDescription() == null ? "" : classroom.getDescription()));
+        details.setWrapText(true);
+
+        VBox content = new VBox(12, preview, details);
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Classroom Details");
+        alert.setHeaderText(null);
+        alert.getDialogPane().setContent(content);
+        alert.showAndWait();
+    }
+
+    private void showInfo(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
+        alert.setTitle("Classroom Management");
+        alert.setHeaderText(null);
+        alert.showAndWait();
+    }
+
+}

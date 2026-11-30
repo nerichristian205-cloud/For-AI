@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tooltip?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<GridPane styleClass="table-row-box"
+          stylesheets="@../../../../css/student/reservations-content.css"
+          xmlns="http://javafx.com/javafx/21"
+          xmlns:fx="http://javafx.com/fxml/1"
+          fx:controller="com.dssc.controller.auth.student.ReservationRowController">
+
+    <columnConstraints>
+        <ColumnConstraints percentWidth="15"/>
+        <ColumnConstraints percentWidth="14"/>
+        <ColumnConstraints percentWidth="18"/>
+        <ColumnConstraints percentWidth="13"/>
+        <ColumnConstraints percentWidth="14"/>
+        <ColumnConstraints percentWidth="12"/>
+        <ColumnConstraints percentWidth="14"/>
+    </columnConstraints>
+
+    <padding>
+        <Insets top="12.0" right="8.0" bottom="12.0" left="8.0"/>
+    </padding>
+
+    <!-- RESERVATION ID -->
+    <Label fx:id="reservationIdLabel"
+           text="-"
+           styleClass="cell-text-bold"
+           wrapText="true"
+           maxWidth="1.7976931348623157E308"
+           GridPane.columnIndex="0"/>
+
+    <!-- CLASSROOM -->
+    <Label fx:id="classroomLabel"
+           text="-"
+           styleClass="cell-text"
+           wrapText="true"
+           maxWidth="1.7976931348623157E308"
+           GridPane.columnIndex="1"/>
+
+    <!-- EQUIPMENT -->
+    <Label fx:id="equipmentLabel"
+           text="-"
+           styleClass="cell-text"
+           wrapText="true"
+           maxWidth="1.7976931348623157E308"
+           GridPane.columnIndex="2"/>
+
+    <!-- DATE -->
+    <Label fx:id="dateLabel"
+           text="-"
+           styleClass="cell-text"
+           wrapText="true"
+           maxWidth="1.7976931348623157E308"
+           GridPane.columnIndex="3"/>
+
+    <!-- SCHEDULE -->
+    <Label fx:id="scheduleLabel"
+           text="-"
+           styleClass="cell-text"
+           wrapText="true"
+           maxWidth="1.7976931348623157E308"
+           GridPane.columnIndex="4"/>
+
+    <!-- STATUS -->
+    <StackPane styleClass="status-container"
+               GridPane.columnIndex="5">
+
+        <children>
+            <Label fx:id="statusLabel"
+                   text="Unknown"
+                   styleClass="status-pill status-unknown"/>
+        </children>
+    </StackPane>
+
+    <!-- ACTIONS -->
+    <VBox spacing="6.0"
+          alignment="CENTER"
+          styleClass="table-action-container"
+          GridPane.columnIndex="6">
+
+        <children>
+
+            <Button fx:id="viewDetailsButton"
+                    text="View Details"
+                    onAction="#handleViewDetails"
+                    styleClass="table-action details-button"
+                    maxWidth="1.7976931348623157E308"/>
+
+            <Button fx:id="cancelButton"
+                    text="Cancel"
+                    onAction="#handleCancelReservation"
+                    disable="true"
+                    styleClass="table-action cancel-button"
+                    maxWidth="1.7976931348623157E308">
+
+                <tooltip>
+                    <Tooltip text="Cancellation feature is not available yet."/>
+                </tooltip>
+            </Button>
+
+        </children>
+    </VBox>
+
+</GridPane>

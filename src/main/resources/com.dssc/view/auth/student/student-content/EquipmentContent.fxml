@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import java.net.URL?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<ScrollPane fitToWidth="true"
+            hbarPolicy="NEVER"
+            styleClass="content-scroll"
+            xmlns="http://javafx.com/javafx/17"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.dssc.controller.auth.student.EquipmentContentController">
+
+    <stylesheets>
+        <URL value="@../../../../css/student/equipment-content.css" />
+    </stylesheets>
+
+    <content>
+        <VBox spacing="24.0">
+            <padding>
+                <Insets bottom="26.0"
+                        left="30.0"
+                        right="30.0"
+                        top="24.0" />
+            </padding>
+
+            <children>
+
+                <!-- Toolbar: Search + Filters -->
+                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                    <children>
+
+                        <!-- Search Equipment -->
+                        <TextField fx:id="equipmentSearchField"
+                                   prefWidth="360.0"
+                                   promptText="Search equipment..."
+                                   styleClass="field"
+                                   onAction="#handleEquipmentSearch" />
+
+                        <!-- Category Filter -->
+                        <ComboBox fx:id="equipmentCategoryComboBox"
+                                  prefWidth="150.0"
+                                  promptText="All Categories"
+                                  styleClass="field, filter-combo"
+                                  onAction="#handleEquipmentFilterChanged">
+                            <HBox.margin>
+                                <Insets left="10.0" />
+                            </HBox.margin>
+                        </ComboBox>
+
+                        <!-- Availability Filter -->
+                        <ComboBox fx:id="equipmentAvailabilityComboBox"
+                                  prefWidth="150.0"
+                                  promptText="Availability"
+                                  styleClass="field, filter-combo"
+                                  onAction="#handleEquipmentFilterChanged" />
+
+                        <!-- Sorting -->
+                        <ComboBox fx:id="equipmentSortComboBox"
+                                  prefWidth="150.0"
+                                  promptText="Sort: Name"
+                                  styleClass="field, filter-combo"
+                                  onAction="#handleEquipmentFilterChanged" />
+
+                    </children>
+                </HBox>
+
+                <!-- Equipment Cards -->
+                <FlowPane fx:id="equipmentCardsPane"
+                          hgap="20.0"
+                          vgap="20.0"
+                          alignment="TOP_LEFT"
+                          prefWrapLength="960.0"
+                          styleClass="equipment-cards-container" />
+
+            </children>
+        </VBox>
+    </content>
+</ScrollPane>

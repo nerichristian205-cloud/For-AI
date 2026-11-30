@@ -1,0 +1,223 @@
+# DSSC Classroom and Equipment Reservation System
+
+Java 21 + JavaFX 21.0.13 desktop application for the DSSC Reserve office.
+Students and faculty book classrooms and borrow equipment; administrators
+manage inventory, accounts and reservations. Data lives in MySQL 8.0.
+
+This repository is the completed system, built from
+`Reserved-System-Project` (application) and `Database_Reserve` (schema), with
+the database normalised and the admin module added.
+
+---
+
+## 1. What the system does
+
+Two independent reservation workflows share one account and one reservation
+table header, but never share schedule data:
+
+| Workflow | Required data | Stored in |
+| --- | --- | --- |
+| Classroom | classroom, date, start time, end time, purpose | `reservation` + `classroom_reservation` |
+| Equipment | one or more equipment items with quantities, borrow date/time, return date/time, purpose | `reservation` + `equipment_reservation` + `reservationitem` |
+
+A user who books a room **and** equipment creates **two separate records**, each
+with its own code, status, review and history. There is no combined record.
+
+Roles:
+
+* **Student / Faculty** — register, sign in, browse classrooms and equipment,
+  submit either workflow, view details, cancel eligible pending requests.
+* **Admin** — dashboard statistics, classroom management, equipment
+  management, user activation, reservation approval/rejection with remarks.
+  Admins cannot self-register; the first admin comes from the seed script.
+
+All user-visible text is English.
+
+---
+
+## 2. Architecture
+
+```
+FXML  ->  Controller  ->  Service (interface)  ->  ServiceImpl  ->  DAO  ->  MySQL
+```
+
+| Package | Responsibility |
+| --- | --- |
+| `com.dssc.model` | Entities (`User`, `Classroom`, `Equipment`, `Reservation`, `ReservationItem`) and table view models |
+| `com.dssc.dao` / `dao.impl` | SQL only: prepared statements, transactions, row mapping |
+| `com.dssc.service` / `service.impl` | Business rules, validation orchestration, image handling |
+| `com.dssc.controller.auth` | JavaFX controllers for login/registration |
+| `com.dssc.controller.auth.student` | Student/faculty screens |
+| `com.dssc.controller.auth.admin` | Admin screens (dashboard, classrooms, equipment, reservations, users) |
+| `com.dssc.database` | `DatabaseConnection` JDBC factory |
+| `com.dssc.util` | `SessionManager`, `PasswordUtil`, `DisplayFormat`, `WindowDragHelper` |
+| `com.dssc.validation` | Form and schedule validation |
+| `src/main/resources` | FXML, CSS and bundled images |
+
+Key wiring:
+
+* `LoginController` → `LoginServiceImpl` (verifies PBKDF2 hash, upgrades legacy
+  plain text, checks `status`) → `SessionManager` → student or admin shell.
+* `AdminDashboardController` loads one content FXML into the shell and keeps
+  the active sidebar item highlighted.
+* `AdminCatalogServiceImpl` writes classroom/equipment rows and coordinates
+  `ImageStorageService` (file first, database second, old file deleted last).
+* `AdminReservationServiceImpl` re-checks availability through
+  `AdminDAOImpl.isStillAvailable`, which excludes the record being approved.
+* `ReservationServiceImpl.createBookings` stores every booking in one
+  transaction and rolls back on any failure.
+
+---
+
+## 3. Database
+
+Database name: **`dssc_reservation_db`** (MySQL 8.0).
+
+Scripts (run in this order):
+
+| File | Purpose |
+| --- | --- |
+| `database/01_schema.sql` | Full 1NF/2NF/3NF schema for a **fresh** install |
+| `database/02_migrate_from_legacy.sql` | Safe migration of the existing database (backs up old rows, copies schedules into child tables, then drops the mixed columns) |
+| `database/03_seed_reference_data.sql` | Roles, buildings, categories, starter inventory and the first admin account |
+| `database/legacy/*.sql` | Original dumps, kept as the migration reference and test fixture (passwords masked) |
+
+Normalized structure:
+
+* `reservation` — `reservation_id`, `reservation_code`, `user_id`,
+  `reservation_type` (`Classroom`/`Equipment`), `purpose`, `status`,
+  `admin_remarks`, timestamps, `reviewed_by`, `reviewed_at`.
+* `classroom_reservation` — 1:1 child (`reservation_id` is PK+FK) with
+  `classroom_id`, `reservation_date`, `start_time`, `end_time`.
+* `equipment_reservation` — 1:1 child with `borrow_date`, `borrow_time`,
+  `return_date`, `return_time`.
+* `reservationitem` — one row per equipment line
+  (`equipment_reservation_id`, `equipment_id`, `quantity`), unique per pair.
+* `v_reservation_overview` — read model joining the header, user, role,
+  classroom and equipment periods for screens and reports.
+
+Availability rules
+
+* Classroom: overlapping `Pending`/`Approved` records on the same room block a
+  new slot.
+* Equipment: available stock = `total_quantity` minus quantities committed to
+  overlapping `Pending`/`Approved` reservations. Stock is never stored twice.
+* `Rejected` and `Cancelled` release resources automatically.
+* Approving re-checks while excluding the record itself.
+
+Passwords are salted PBKDF2-SHA256 hashes (`pbkdf2$iterations$salt$hash`).
+Existing plain-text rows are accepted once and upgraded on the next login.
+
+---
+
+## 4. Running it (IntelliJ IDEA)
+
+1. Open the project folder as a Java project (the included `pom.xml` documents
+   the dependencies; the original IntelliJ layout is preserved).
+2. Project SDK: **JDK 21**. Add the JavaFX 21.0.13 SDK as a library and set VM
+   options `--module-path <javafx-sdk>/lib --add-modules javafx.controls,javafx.fxml,javafx.swing`.
+3. Add the libraries: `mysql-connector-j-9.5.0.jar` and, for WebP/TIFF images,
+   the TwelveMonkeys `imageio-webp`, `imageio-tiff`, `imageio-bmp` jars
+   (plus their `common-*` and `imageio-core` dependencies).
+4. Create the database: run `01_schema.sql` then `03_seed_reference_data.sql`
+   for a new install, or `02_migrate_from_legacy.sql` then the seed for the
+   existing database.
+5. Set the connection (never hard-coded):
+
+   ```
+   DSSC_DB_URL=jdbc:mysql://localhost:3306/dssc_reservation_db?useSSL=false&serverTimezone=Asia/Manila
+   DSSC_DB_USER=root
+   DSSC_DB_PASSWORD=<your password>
+   DSSC_IMAGES_DIR=<optional folder for images>
+   ```
+
+   The same names work as JVM properties (`-Ddssc.db.url=...`).
+6. Run `com.dssc.Main`.
+
+Seeded administrator: `admin@dssc.edu.ph` / `Admin@123` — change it after the
+first sign-in.
+
+---
+
+## 5. Images (one primary image per record)
+
+* Stored outside MySQL under `DSSCReserve/images/classrooms` and
+  `DSSCReserve/images/equipment`; only the relative path is saved in
+  `classroom.image_path` / `equipment.image_path`.
+* Upload, preview, replace and remove are supported. Editing unrelated fields
+  keeps the current image. A replacement deletes the old file only after the
+  database update succeeds.
+* Display always uses `Image.preserveRatio = true` with bounded
+  `fitWidth`/`fitHeight`, so images are centred, complete, never cropped,
+  stretched or zoomed. A generated placeholder appears when no image exists.
+* Decoders: PNG, JPG/JPEG, BMP, GIF out of the box; WebP and TIFF through the
+  TwelveMonkeys ImageIO plugins (normalised to PNG).
+  **HEIC, AVIF and SVG are not supported** by this Java ImageIO stack; they are
+  rejected with an English message instead of crashing.
+
+---
+
+## 6. Tests
+
+`src/test/java/com/dssc/test/DatabaseIntegrationTest.java` applies the real SQL
+files to a real MySQL 8.0 server and drives the production DAOs/services:
+
+* migration preservation and schema normalisation;
+* registration, PBKDF2 hashing, login, inactive accounts, legacy upgrade;
+* classroom CRUD, duplicate codes, deletion guards, status toggle;
+* image upload, proportional resize, replace, remove, unsupported file;
+* equipment CRUD, live availability, stock floor;
+* classroom booking, overlap and past-date rejection;
+* equipment-only booking with multiple items, overbooking and period checks;
+* admin approve/reject/cancel, reviewer stamping, re-check and stock release;
+* student cancellation, dashboard counters and recent lists;
+* static FXML validation (controller classes, `onAction` handlers, stylesheets).
+
+Additional suites:
+
+* `FreshInstallTest` — `01_schema.sql` + seed on an empty server, table/view
+  checks, seeded admin sign-in.
+* `UiSmokeTest` — starts the JavaFX toolkit headlessly (Monocle) and loads all
+  14 main screens with their controllers, CSS and database calls.
+
+Run (Linux example, MySQL on port 3307):
+
+```
+java -Ddssc.db.url="jdbc:mysql://127.0.0.1:3307/dssc_reservation_db?useSSL=false&allowPublicKeyRetrieval=true" \
+     -Ddssc.db.user=root -Ddssc.db.password= \
+     --module-path <javafx-sdk>/lib --add-modules javafx.controls,javafx.fxml,javafx.swing \
+     -cp "out:out-test:libs/*" com.dssc.test.DatabaseIntegrationTest .
+```
+
+The suite prints `PASS`/`FAIL` per check and exits non-zero on any failure.
+
+Headless UI run (Monocle is a test-only jar, not an application dependency):
+
+```
+java -Dglass.platform=Monocle -Dmonocle.platform=Headless -Dprism.order=sw -Djava.awt.headless=true \
+     -cp "out:out-test:libs/*:<javafx-sdk>/lib/*:src/main/resources" \
+     com.dssc.test.UiSmokeLauncher
+```
+
+Latest local results (MySQL 8.0.45, JDK 21.0.13, JavaFX 21.0.13):
+
+| Suite | Result |
+| --- | --- |
+| Fresh install | 20 / 20 passed |
+| Migration + database/application integration | 85 / 85 passed |
+| Headless JavaFX screen load | 14 / 14 passed |
+
+---
+
+## 7. Known limitations
+
+* All 14 main screens were instantiated headlessly (controllers, FXML, CSS,
+  database calls), but the rendered pixels were not visually compared against
+  the screenshots and no button was clicked through, because this environment
+  has no display. Open the app in IntelliJ for a visual pass.
+* HEIC/AVIF/SVG decoding is not integrated (see section 5).
+* The packaged legacy SQL dump has masked password literals; the real account
+  passwords remain only in the live database and are upgraded to hashes on
+  first login.
+* The migration was exercised against the provided legacy dump; run it on a
+  copy of the production database before applying it there.

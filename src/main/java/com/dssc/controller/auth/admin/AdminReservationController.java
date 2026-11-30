@@ -1,0 +1,450 @@
+package com.dssc.controller.auth.admin;
+
+import com.dssc.dao.AdminDAO;
+import com.dssc.dao.ClassroomDAO;
+import com.dssc.dao.ReservationDAO;
+import com.dssc.dao.ReservationItemDAO;
+import com.dssc.dao.impl.AdminDAOImpl;
+import com.dssc.dao.impl.ClassroomDAOImpl;
+import com.dssc.dao.impl.ReservationDAOImpl;
+import com.dssc.dao.impl.ReservationItemDAOImpl;
+import com.dssc.model.Classroom;
+import com.dssc.model.OperationResult;
+import com.dssc.model.Reservation;
+import com.dssc.model.ReservationItem;
+import com.dssc.model.User;
+import com.dssc.service.AdminReservationService;
+import com.dssc.service.ImageStorageService;
+import com.dssc.service.impl.AdminReservationServiceImpl;
+import com.dssc.service.impl.ImageStorageServiceImpl;
+import com.dssc.util.DisplayFormat;
+import com.dssc.util.SessionManager;
+
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.control.TextInputDialog;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+
+/**
+ * Admin Reservation Management.
+ *
+ * Shows the two workflows separately: a classroom reservation displays the room
+ * and its date/time block; an equipment reservation displays the items,
+ * quantities and the borrow/return period. Approving re-checks availability
+ * while excluding the record itself (AdminDAO.isStillAvailable).
+ *
+ * Flow: FXML -> controller -> AdminReservationService -> DAO -> MySQL.
+ */
+public class AdminReservationController implements AdminRefreshable {
+
+    @FXML private ComboBox<String> statusFilter;
+    @FXML private DatePicker dateFilter;
+    @FXML private TextField searchField;
+    @FXML private Label countLabel;
+
+    @FXML private TableView<Reservation> reservationTable;
+    @FXML private TableColumn<Reservation, String> idColumn;
+    @FXML private TableColumn<Reservation, String> userColumn;
+    @FXML private TableColumn<Reservation, String> resourceColumn;
+    @FXML private TableColumn<Reservation, String> scheduleColumn;
+    @FXML private TableColumn<Reservation, String> statusColumn;
+
+    @FXML private Label detailCodeLabel;
+    @FXML private Label detailStatusBadge;
+    @FXML private Label detailTypeBadge;
+    @FXML private Label detailRequesterLabel;
+    @FXML private VBox classroomSection;
+    @FXML private VBox equipmentSection;
+    @FXML private ImageView classroomImage;
+    @FXML private Label detailClassroomName;
+    @FXML private Label detailClassroomMeta;
+    @FXML private VBox equipmentItemsBox;
+    @FXML private Label detailScheduleLabel;
+    @FXML private Label detailPurposeLabel;
+    @FXML private TextArea remarksArea;
+    @FXML private HBox availabilityBox;
+    @FXML private Label availabilityLabel;
+    @FXML private Label messageLabel;
+
+    private final AdminReservationService reservationService;
+    private final AdminDAO adminDAO;
+    private final ClassroomDAO classroomDAO;
+    private final ImageStorageService imageStorageService;
+    private final ObservableList<Reservation> rows = FXCollections.observableArrayList();
+
+    private List<Reservation> allReservations = List.of();
+    private Reservation selected;
+
+    public AdminReservationController() {
+        ReservationDAO reservationDAO = new ReservationDAOImpl();
+        ReservationItemDAO itemDAO = new ReservationItemDAOImpl();
+        this.adminDAO = new AdminDAOImpl();
+        this.classroomDAO = new ClassroomDAOImpl();
+        this.imageStorageService = new ImageStorageServiceImpl();
+        this.reservationService =
+                new AdminReservationServiceImpl(reservationDAO, itemDAO, adminDAO);
+    }
+
+    @FXML
+    public void initialize() {
+        statusFilter.setItems(FXCollections.observableArrayList(
+                "All Status", "Pending", "Approved", "Rejected", "Cancelled"));
+        statusFilter.setValue("All Status");
+
+        configureColumns();
+        reservationTable.setItems(rows);
+        reservationTable.setPlaceholder(new Label("No reservations match the current filters."));
+
+        statusFilter.valueProperty().addListener((observable, previous, value) -> applyFilters());
+        dateFilter.valueProperty().addListener((observable, previous, value) -> applyFilters());
+        searchField.textProperty().addListener((observable, previous, value) -> applyFilters());
+
+        refreshData();
+        clearDetail();
+    }
+
+    private void configureColumns() {
+        idColumn.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getReservationCode()));
+
+        userColumn.setCellValueFactory(data -> new SimpleStringProperty(
+                data.getValue().getUserName()));
+        userColumn.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String name, boolean empty) {
+                super.updateItem(name, empty);
+                if (empty || name == null) {
+                    setGraphic(null);
+                    return;
+                }
+                Reservation reservation = getTableView().getItems().get(getIndex());
+                Label title = new Label(name);
+                title.getStyleClass().add("cell-title");
+                Label subtitle = new Label(reservation.getUserRole() == null
+                        ? "" : reservation.getUserRole());
+                subtitle.getStyleClass().add("cell-subtitle");
+                setGraphic(new VBox(2, title, subtitle));
+                setText(null);
+            }
+        });
+
+        resourceColumn.setCellValueFactory(data -> {
+            Reservation reservation = data.getValue();
+            return new SimpleStringProperty(reservation.isEquipmentReservation()
+                    ? "No classroom"
+                    : (reservation.getClassroomName() == null ? "-" : reservation.getClassroomName()));
+        });
+
+        scheduleColumn.setCellValueFactory(data ->
+                new SimpleStringProperty(DisplayFormat.schedule(data.getValue())));
+
+        statusColumn.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getStatus()));
+        statusColumn.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String status, boolean empty) {
+                super.updateItem(status, empty);
+                if (empty || status == null) {
+                    setGraphic(null);
+                    return;
+                }
+                Label badge = new Label(status);
+                badge.getStyleClass().addAll(DisplayFormat.statusStyleClass(status).split(", "));
+                setGraphic(badge);
+                setText(null);
+            }
+        });
+
+        reservationTable.getSelectionModel().selectedItemProperty().addListener(
+                (observable, previous, current) -> {
+                    if (current != null) {
+                        showDetails(current);
+                    }
+                });
+    }
+
+    @Override
+    public void refreshData() {
+        allReservations = reservationService.getAllReservations();
+        applyFilters();
+    }
+
+    private void applyFilters() {
+        String status = statusFilter.getValue();
+        String query = searchField.getText() == null
+                ? "" : searchField.getText().trim().toLowerCase(Locale.ROOT);
+
+        List<Reservation> filtered = allReservations.stream()
+                .filter(reservation -> status == null || "All Status".equals(status)
+                        || status.equalsIgnoreCase(reservation.getStatus()))
+                .filter(reservation -> dateFilter.getValue() == null
+                        || dateFilter.getValue().equals(reservation.getReservationDate())
+                        || dateFilter.getValue().equals(reservation.getEquipmentBorrowDate()))
+                .filter(reservation -> query.isEmpty()
+                        || contains(reservation.getReservationCode(), query)
+                        || contains(reservation.getUserName(), query)
+                        || contains(reservation.getClassroomName(), query))
+                .toList();
+
+        rows.setAll(filtered);
+        countLabel.setText(filtered.size() + " record(s)");
+
+        if (selected != null) {
+            reservationTable.getItems().stream()
+                    .filter(reservation -> reservation.getReservationId() == selected.getReservationId())
+                    .findFirst()
+                    .ifPresentOrElse(
+                            reservationTable.getSelectionModel()::select,
+                            this::clearDetail);
+        }
+    }
+
+    private boolean contains(String value, String query) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(query);
+    }
+
+    @FXML
+    private void handleClearFilters() {
+        statusFilter.setValue("All Status");
+        dateFilter.setValue(null);
+        searchField.clear();
+    }
+
+    // =========================================================
+    // DETAILS
+    // =========================================================
+
+    private void showDetails(Reservation reservation) {
+        selected = reservation;
+        messageLabel.setText("");
+        remarksArea.setText(reservation.getAdminRemarks() == null ? "" : reservation.getAdminRemarks());
+
+        detailCodeLabel.setText(reservation.getReservationCode());
+        detailStatusBadge.setText(reservation.getStatus());
+        detailStatusBadge.getStyleClass().setAll("badge");
+        detailStatusBadge.getStyleClass().addAll(
+                DisplayFormat.statusStyleClass(reservation.getStatus()).split(", "));
+
+        boolean equipment = reservation.isEquipmentReservation();
+        detailTypeBadge.setText(equipment ? "Equipment only" : "Classroom only");
+
+        String role = reservation.getUserRole() == null ? "" : " · " + reservation.getUserRole();
+        detailRequesterLabel.setText(reservation.getUserName() + role);
+
+        classroomSection.setVisible(!equipment);
+        classroomSection.setManaged(!equipment);
+        equipmentSection.setVisible(equipment);
+        equipmentSection.setManaged(equipment);
+
+        if (!equipment) {
+            detailClassroomName.setText(reservation.getClassroomName());
+            try {
+                Classroom classroom = classroomDAO.findById(reservation.getClassroomId());
+                detailClassroomMeta.setText(classroom == null ? ""
+                        : classroom.getClassroomCode() + " · Capacity " + classroom.getCapacity());
+                Image image = classroom == null ? null
+                        : imageStorageService.loadImage(classroom.getImagePath());
+                classroomImage.setImage(image != null ? image : imageStorageService.getPlaceholder());
+            } catch (Exception exception) {
+                detailClassroomMeta.setText("");
+            }
+        } else {
+            loadEquipmentItems(reservation);
+        }
+
+        detailScheduleLabel.setText(DisplayFormat.fullSchedule(reservation));
+        detailPurposeLabel.setText(reservation.getPurpose());
+        refreshAvailability(reservation);
+    }
+
+    private void loadEquipmentItems(Reservation reservation) {
+        equipmentItemsBox.getChildren().clear();
+        List<ReservationItem> items = reservationService.getEquipmentItems(reservation.getReservationId());
+
+        if (items.isEmpty()) {
+            Label empty = new Label("No equipment lines were recorded.");
+            empty.getStyleClass().add("muted-text");
+            equipmentItemsBox.getChildren().add(empty);
+            return;
+        }
+
+        for (ReservationItem item : items) {
+            Label name = new Label(item.getEquipmentName() + " × " + item.getQuantity());
+            name.getStyleClass().add("value-text");
+            Label code = new Label(item.getEquipmentCode());
+            code.getStyleClass().add("muted-text");
+            HBox row = new HBox(10, name, code);
+            row.setStyle("-fx-background-color: #F4F7FB; -fx-background-radius: 8; -fx-padding: 8;");
+            equipmentItemsBox.getChildren().add(row);
+        }
+    }
+
+    private void refreshAvailability(Reservation reservation) {
+        if (!"Pending".equalsIgnoreCase(reservation.getStatus())) {
+            availabilityBox.getStyleClass().setAll("availability-warn");
+            availabilityLabel.setText("This reservation is " + reservation.getStatus().toLowerCase(Locale.ROOT)
+                    + "; availability is only re-checked for pending requests.");
+            return;
+        }
+        try {
+            boolean available = adminDAO.isStillAvailable(reservation.getReservationId());
+            availabilityBox.getStyleClass().setAll(available ? "availability-ok" : "availability-warn");
+            availabilityLabel.setText(available
+                    ? (reservation.isEquipmentReservation()
+                        ? "Stock re-checked: all items available."
+                        : "Availability re-checked: available.")
+                    : (reservation.isEquipmentReservation()
+                        ? "Stock re-check failed: some items are no longer available."
+                        : "Availability re-check failed: this classroom is already booked."));
+        } catch (Exception exception) {
+            availabilityBox.getStyleClass().setAll("availability-warn");
+            availabilityLabel.setText("Unable to re-check availability right now.");
+        }
+    }
+
+    private void clearDetail() {
+        selected = null;
+        detailCodeLabel.setText("Select a reservation");
+        detailStatusBadge.setText("");
+        detailTypeBadge.setText("");
+        detailRequesterLabel.setText("-");
+        detailScheduleLabel.setText("-");
+        detailPurposeLabel.setText("");
+        remarksArea.clear();
+        classroomSection.setVisible(false);
+        equipmentSection.setVisible(false);
+        availabilityLabel.setText("");
+        messageLabel.setText("");
+    }
+
+    // =========================================================
+    // ACTIONS
+    // =========================================================
+
+    @FXML
+    private void handleApprove() {
+        if (!requireSelection()) {
+            return;
+        }
+        User admin = SessionManager.getCurrentUser();
+        if (admin == null) {
+            messageLabel.setText("No active administrator session.");
+            return;
+        }
+
+        String remarks = remarksArea.getText();
+        if (remarks != null && remarks.isBlank()) {
+            remarks = null;
+        }
+
+        OperationResult result = reservationService.approve(
+                selected.getReservationId(), admin.getUserId(), remarks);
+        finishAction(result);
+    }
+
+    @FXML
+    private void handleReject() {
+        if (!requireSelection()) {
+            return;
+        }
+        User admin = SessionManager.getCurrentUser();
+        if (admin == null) {
+            messageLabel.setText("No active administrator session.");
+            return;
+        }
+
+        String remarks = remarksArea.getText();
+        if (remarks == null || remarks.isBlank()) {
+            Optional<String> input = askRemarks();
+            if (input.isEmpty()) {
+                return;
+            }
+            remarks = input.get();
+        }
+
+        OperationResult result = reservationService.reject(
+                selected.getReservationId(), admin.getUserId(), remarks);
+        finishAction(result);
+    }
+
+    @FXML
+    private void handleCancelReservation() {
+        if (!requireSelection()) {
+            return;
+        }
+        User admin = SessionManager.getCurrentUser();
+        if (admin == null) {
+            messageLabel.setText("No active administrator session.");
+            return;
+        }
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "Are you sure you want to cancel this reservation?",
+                ButtonType.CANCEL, ButtonType.OK);
+        confirm.setTitle("Cancel Reservation");
+        confirm.setHeaderText(null);
+        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            return;
+        }
+
+        OperationResult result = reservationService.cancel(
+                selected.getReservationId(), admin.getUserId(), remarksArea.getText());
+        finishAction(result);
+    }
+
+    private Optional<String> askRemarks() {
+        TextInputDialog dialog = new TextInputDialog();
+        dialog.setTitle("Add Remarks");
+        dialog.setHeaderText("Add administrative remarks");
+        dialog.setContentText("Remarks:");
+        Optional<String> value = dialog.showAndWait();
+        if (value.isEmpty() || value.get().isBlank()) {
+            messageLabel.setText("Please provide remarks explaining the rejection.");
+            return Optional.empty();
+        }
+        return value;
+    }
+
+    private boolean requireSelection() {
+        if (selected == null) {
+            messageLabel.setText("Please select a reservation first.");
+            return false;
+        }
+        return true;
+    }
+
+    private void finishAction(OperationResult result) {
+        if (result.isSuccess()) {
+            refreshData();
+            showInfo(result.getMessage());
+        } else {
+            messageLabel.setText(result.getMessage());
+        }
+    }
+
+    private void showInfo(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
+        alert.setTitle("Reservation Management");
+        alert.setHeaderText(null);
+        alert.showAndWait();
+    }
+}

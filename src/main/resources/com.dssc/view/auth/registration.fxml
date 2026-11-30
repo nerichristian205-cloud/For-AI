@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<HBox styleClass="root-pane" stylesheets="@../../css/registration.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.dssc.controller.auth.RegistrationController">
+
+
+   <VBox alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" minWidth="640.0" prefHeight="650.0" prefWidth="648.0" styleClass="left-panel" HBox.hgrow="ALWAYS">
+
+      <padding>
+         <Insets bottom="40.0" left="60.0" right="60.0" top="55.0" />
+      </padding>
+
+      <Label styleClass="brand-title" text="DSSC" />
+
+
+      <Label styleClass="brand-subtitle" text="Classroom &amp; Equipment Reservation">
+
+         <VBox.margin>
+            <Insets top="2.0" />
+         </VBox.margin>
+      </Label>
+      <ImageView fitWidth="520.0" pickOnBounds="true" preserveRatio="true">
+         <VBox.margin>
+            <Insets top="42.0" />
+         </VBox.margin>
+         <Image url="@../../images/Logo.jpg" />
+      </ImageView>
+
+
+      <VBox spacing="4.0">
+         <VBox.margin>
+            <Insets top="38.0" />
+         </VBox.margin>
+         <Label styleClass="tagline-white" text="Reserve rooms and borrow equipment" />
+         <Label styleClass="tagline-blue" text="anytime, in a few clicks." />
+      </VBox>
+   </VBox>
+
+   <StackPane minWidth="500.0" prefHeight="650.0" prefWidth="542.0" styleClass="right-panel" HBox.hgrow="ALWAYS">
+      <padding>
+         <Insets bottom="20.0" left="40.0" right="40.0" top="20.0" />
+      </padding>
+      <VBox maxHeight="-Infinity" maxWidth="490.0" prefWidth="490.0">
+         <HBox alignment="CENTER_LEFT" spacing="12.0">
+            <StackPane maxHeight="44.0" maxWidth="44.0" minHeight="44.0" minWidth="44.0" prefHeight="44.0" prefWidth="44.0" styleClass="logo-box">
+               <Label styleClass="logo-letter" text="D" />
+            </StackPane>
+            <Label styleClass="brand-name" text="DSSC Reserve" />
+         </HBox>
+
+         <Label styleClass="form-title" text="Create Account">
+            <VBox.margin>
+               <Insets top="32.0" />
+            </VBox.margin>
+         </Label>
+         <Label styleClass="form-subtitle" text="Students and faculty only. Fill out the form below.">
+            <VBox.margin>
+               <Insets top="2.0" />
+            </VBox.margin>
+         </Label>
+
+         <!-- 1 Section For Full Name / School Id -->
+         <HBox spacing="18.0">
+            <children>
+               <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                  <children>
+                     <Label styleClass="field-label" text="Full Name" />
+
+                     <TextField fx:id="txtFullName" minHeight="44.0" prefHeight="44.0" promptText="Juan Dela Cruz" styleClass="form-input" />
+
+                  </children>
+               </VBox>
+               <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                  <children>
+                     <Label styleClass="field-label" text="School ID" />
+
+                     <TextField fx:id="txtSchoolId" minHeight="44.0" prefHeight="44.0" promptText="2024-00123" styleClass="form-input" />
+
+                  </children>
+               </VBox>
+            </children>
+            <VBox.margin>
+               <Insets top="22.0" />
+            </VBox.margin>
+         </HBox>
+         <!-- 1 === end of Full Name / Section Id -->
+
+         <!-- 2 Section for Email -->
+         <VBox spacing="6.0">
+            <children>
+               <Label styleClass="field-label" text="Email Address" />
+
+               <TextField fx:id="txtEmail" minHeight="44.0" prefHeight="44.0" promptText="name@dssc.edu.ph" styleClass="form-input" />
+
+            </children>
+            <VBox.margin>
+               <Insets top="16.0" />
+            </VBox.margin>
+         </VBox>
+         <!--2 === end of Email -->
+
+         <!-- 3 Section for Password at Confirm Password -->
+
+         <HBox spacing="18.0">
+            <children>
+               <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                  <children>
+                     <Label styleClass="field-label" text="Password" />
+
+                     <PasswordField fx:id="pfPassword" minHeight="44.0" prefHeight="44.0" promptText="Create password" styleClass="form-input" />
+
+                  </children>
+               </VBox>
+               <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                  <children>
+                     <Label styleClass="field-label" text="Confirm Password" />
+
+                     <PasswordField fx:id="pfConfirmPassword" minHeight="44.0" prefHeight="44.0" promptText="Repeat password" styleClass="form-input" />
+
+                  </children>
+               </VBox>
+            </children>
+            <VBox.margin>
+               <Insets top="16.0" />
+            </VBox.margin>
+         </HBox>
+         <!-- 3 === end of Password at Confirm Password === -->
+
+         <!-- 4 Section for Radio Button -->
+         <VBox spacing="6.0">
+            <children>
+               <Label styleClass="field-label" text="I am a" />
+               <HBox spacing="18.0">
+                  <children>
+
+                     <RadioButton fx:id="rbStudent" maxWidth="1.7976931348623157E308" minHeight="44.0" mnemonicParsing="false" prefHeight="44.0" selected="true" styleClass="role-radio" text="Student" HBox.hgrow="ALWAYS">
+
+                        <toggleGroup>
+                           <ToggleGroup fx:id="rolegroup" />
+                        </toggleGroup>
+
+                     </RadioButton>
+                     <RadioButton fx:id="rbFaculty" maxWidth="1.7976931348623157E308" minHeight="44.0" mnemonicParsing="false" prefHeight="44.0" styleClass="role-radio" text="Faculty" toggleGroup="$rolegroup" HBox.hgrow="ALWAYS" />
+                  </children>
+               </HBox>
+            </children>
+            <VBox.margin>
+               <Insets top="18.0" />
+            </VBox.margin>
+         </VBox>
+
+         <!-- 5 Section For Message -->
+
+         <Label fx:id="lblMessage" minHeight="20.0" styleClass="message-label" wrapText="true">
+
+            <VBox.margin>
+               <Insets top="10.0" />
+            </VBox.margin>
+
+         </Label>
+         <!-- end of Messagw -->
+
+         <!-- 6 Section For Button Register -->
+
+         <Button fx:id="btnRegister" defaultButton="true" maxWidth="1.7976931348623157E308" minHeight="46.0" mnemonicParsing="false" onAction="#handleRegister" prefHeight="46.0" styleClass="primary-button" text="Register">
+            <VBox.margin>
+               <Insets top="6.0" />
+            </VBox.margin>
+         </Button>
+         <!-- end of Button Register -->
+
+         <!-- "Already have an account? Login" -->
+         <HBox alignment="CENTER" spacing="4.0">
+            <children>
+               <Label styleClass="login-text" text="Already have an account?" />
+
+               <Hyperlink fx:id="linkLogin"
+                          styleClass="login-link"
+                          text="Login"
+                          onAction="#handleLogin" />
+
+
+            </children>
+            <VBox.margin>
+               <Insets top="14.0" />
+            </VBox.margin>
+         </HBox>
+         <!-- end of Already Account -->
+
+      </VBox>
+
+      <!-- Window buttons: minimize, fullscreen, close -->
+      <HBox maxHeight="-Infinity" maxWidth="-Infinity" spacing="4.0" StackPane.alignment="TOP_RIGHT">
+         <StackPane.margin>
+            <Insets right="-32.0" top="-12.0" />
+         </StackPane.margin>
+
+         <Button fx:id="btnMinimize" focusTraversable="false" minHeight="30.0" minWidth="40.0" mnemonicParsing="false" onAction="#handleMinimize" prefHeight="30.0" prefWidth="40.0" styleClass="btn-minimize" text="—" />
+
+         <Button fx:id="btnFullscreen" focusTraversable="false" minHeight="30.0" minWidth="40.0" mnemonicParsing="false" onAction="#handleFullscreen" prefHeight="30.0" prefWidth="40.0" styleClass="btn-fullscreen" text="□" />
+
+         <Button fx:id="btnClose" focusTraversable="false" minHeight="30.0" minWidth="40.0" mnemonicParsing="false" onAction="#handleClose" prefHeight="30.0" prefWidth="40.0" styleClass="btn-close" text="✕" />
+      </HBox>
+   </StackPane>
+</HBox>

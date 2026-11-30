@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true"
+            hbarPolicy="NEVER"
+            vbarPolicy="AS_NEEDED"
+            styleClass="details-scroll"
+            stylesheets="@/com.dssc/css/student/classroom-details.css"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.dssc.controller.auth.student.ClassroomDetailsController">
+
+    <content>
+        <VBox spacing="24.0"
+              styleClass="details-page">
+
+
+
+
+            <!-- MAIN DETAILS CARD -->
+            <HBox spacing="30.0"
+                  styleClass="details-card">
+
+
+                <!-- LEFT: IMAGE AREA (SKIPPED FOR NOW) -->
+                <VBox spacing="12.0"
+                      prefWidth="420.0"
+                      minWidth="320.0"
+                      styleClass="gallery-section">
+
+                    <Label text="Classroom Image"
+                           styleClass="section-heading"/>
+
+                    <!-- Blank image placeholder -->
+                    <Region fx:id="classroomImagePlaceholder"
+                            minHeight="260.0"
+                            prefHeight="300.0"
+                            styleClass="image-placeholder"/>
+
+
+                    <!-- ADDITIONAL IMAGES (SKIPPED) -->
+                    <Label text="Additional Images"
+                           styleClass="section-heading"/>
+
+                    <HBox spacing="12.0">
+
+                        <Region minHeight="85.0"
+                                prefWidth="120.0"
+                                HBox.hgrow="ALWAYS"
+                                styleClass="thumbnail-placeholder"/>
+
+                        <Region minHeight="85.0"
+                                prefWidth="120.0"
+                                HBox.hgrow="ALWAYS"
+                                styleClass="thumbnail-placeholder"/>
+
+                        <Region minHeight="85.0"
+                                prefWidth="120.0"
+                                HBox.hgrow="ALWAYS"
+                                styleClass="thumbnail-placeholder"/>
+
+                    </HBox>
+
+                </VBox>
+
+
+                <!-- RIGHT: CLASSROOM INFORMATION -->
+                <VBox spacing="12.0"
+                      HBox.hgrow="ALWAYS"
+                      styleClass="classroom-information">
+
+
+                    <!-- CLASSROOM NAME -->
+                    <Label fx:id="classroomNameLabel"
+                           text="Classroom Name"
+                           styleClass="classroom-title"/>
+
+
+                    <!-- CODE AND CATEGORY -->
+                    <Label fx:id="classroomMetaLabel"
+                           text="Classroom Code • Category"
+                           styleClass="classroom-meta"/>
+
+
+                    <!-- STATUS -->
+                    <Label fx:id="classroomStatusLabel"
+                           text="Status"
+                           styleClass="status-badge"/>
+
+
+                    <!-- DESCRIPTION TITLE -->
+                    <Label text="Description"
+                           styleClass="section-heading">
+
+                        <VBox.margin>
+                            <Insets top="18.0"/>
+                        </VBox.margin>
+
+                    </Label>
+
+
+                    <!-- DESCRIPTION CONTENT -->
+                    <Label fx:id="classroomDescriptionLabel"
+                           text="Classroom description will appear here."
+                           wrapText="true"
+                           styleClass="description-text"/>
+
+
+                    <!-- CAPACITY AND LOCATION -->
+                    <HBox spacing="16.0"
+                          styleClass="information-boxes">
+
+
+                        <!-- CAPACITY -->
+                        <VBox spacing="8.0"
+                              HBox.hgrow="ALWAYS"
+                              styleClass="information-box">
+
+                            <Label text="Capacity"
+                                   styleClass="information-label"/>
+
+                            <Label fx:id="classroomCapacityLabel"
+                                   text="0"
+                                   styleClass="information-value"/>
+
+                        </VBox>
+
+
+                        <!-- LOCATION -->
+                        <VBox spacing="8.0"
+                              HBox.hgrow="ALWAYS"
+                              styleClass="information-box">
+
+                            <Label text="Location"
+                                   styleClass="information-label"/>
+
+                            <Label fx:id="classroomLocationLabel"
+                                   text="Location"
+                                   styleClass="information-value"/>
+
+                        </VBox>
+
+                    </HBox>
+
+
+                    <!-- ACTION BUTTONS -->
+                    <HBox spacing="12.0">
+
+                        <children>
+
+
+                            <!-- SELECT CLASSROOM (SKIPPED) -->
+                            <Button fx:id="selectClassroomButton"
+                                    text="Select Classroom"
+                                    maxWidth="1.7976931348623157E308"
+                                    HBox.hgrow="ALWAYS"
+                                    styleClass="select-button"
+                                    onAction="#handleSelectClassroom"/>
+
+
+                            <!-- BACK TO CLASSROOM LIST -->
+                            <Button fx:id="backButton"
+                                    text="Back"
+                                    onAction="#handleBack"
+                                    prefWidth="130.0"
+                                    styleClass="back-button"/>
+
+                        </children>
+
+                        <VBox.margin>
+                            <Insets top="25.0"/>
+                        </VBox.margin>
+
+                    </HBox>
+
+                </VBox>
+
+            </HBox>
+
+        </VBox>
+    </content>
+
+</ScrollPane>

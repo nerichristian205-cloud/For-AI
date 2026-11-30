@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<StackPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.dssc.controller.auth.student.CancelReservationDialogController"
+           styleClass="cancel-overlay"
+           stylesheets="@../../../css/dialog/cancel-reservation.css">
+
+    <children>
+
+        <StackPane fx:id="dialogCard"
+                   styleClass="cancel-card-container"
+                   maxWidth="550.0"
+                   prefWidth="550.0">
+
+            <children>
+
+                <VBox fx:id="whiteCard"
+                      alignment="TOP_CENTER"
+                      spacing="13.0"
+                      styleClass="cancel-card">
+
+                    <padding>
+                        <Insets top="28.0"
+                                right="34.0"
+                                bottom="30.0"
+                                left="34.0"/>
+                    </padding>
+
+                    <!-- WARNING ICON -->
+                    <StackPane styleClass="cancel-warning-halo"
+                               minWidth="68.0"
+                               minHeight="68.0"
+                               prefWidth="68.0"
+                               prefHeight="68.0"
+                               maxWidth="68.0"
+                               maxHeight="68.0">
+
+                        <children>
+                            <StackPane styleClass="cancel-warning-circle"
+                                       minWidth="50.0"
+                                       minHeight="50.0"
+                                       prefWidth="50.0"
+                                       prefHeight="50.0"
+                                       maxWidth="50.0"
+                                       maxHeight="50.0">
+                                <children>
+                                    <Label text="!"
+                                           styleClass="cancel-warning-mark"/>
+                                </children>
+                            </StackPane>
+                        </children>
+                    </StackPane>
+
+                    <!-- TITLE AND MESSAGE -->
+                    <Label text="Cancel Reservation?"
+                           styleClass="cancel-title"/>
+
+                    <Label text="Are you sure you want to cancel this reservation?&#10;The classroom and equipment will be released."
+                           wrapText="true"
+                           styleClass="cancel-subtitle"/>
+
+                    <!-- DATABASE DETAILS -->
+                    <VBox fx:id="detailsBox"
+                          spacing="0.0"
+                          styleClass="cancel-details">
+
+                        <padding>
+                            <Insets top="12.0"
+                                    right="22.0"
+                                    bottom="14.0"
+                                    left="22.0"/>
+                        </padding>
+
+                        <HBox alignment="CENTER_LEFT"
+                              styleClass="cancel-info-row">
+                            <children>
+                                <Label text="Reservation ID"
+                                       styleClass="cancel-key"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblReservationId"
+                                       text="-"
+                                       styleClass="cancel-value"/>
+                            </children>
+                        </HBox>
+
+                        <HBox alignment="CENTER_LEFT"
+                              styleClass="cancel-info-row">
+                            <children>
+                                <Label text="Classroom"
+                                       styleClass="cancel-key"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblClassroom"
+                                       text="-"
+                                       styleClass="cancel-value"/>
+                            </children>
+                        </HBox>
+
+                        <HBox alignment="CENTER_LEFT"
+                              styleClass="cancel-info-row">
+                            <children>
+                                <Label text="Equipment"
+                                       styleClass="cancel-key"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblEquipment"
+                                       text="-"
+                                       maxWidth="290.0"
+                                       wrapText="true"
+                                       styleClass="cancel-value"/>
+                            </children>
+                        </HBox>
+
+                        <HBox alignment="CENTER_LEFT"
+                              styleClass="cancel-info-row">
+                            <children>
+                                <Label text="Date"
+                                       styleClass="cancel-key"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblDate"
+                                       text="-"
+                                       styleClass="cancel-value"/>
+                            </children>
+                        </HBox>
+
+                        <HBox alignment="CENTER_LEFT"
+                              styleClass="cancel-info-row">
+                            <children>
+                                <Label text="Time"
+                                       styleClass="cancel-key"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblTime"
+                                       text="-"
+                                       styleClass="cancel-value"/>
+                            </children>
+                        </HBox>
+
+                        <HBox alignment="CENTER_LEFT"
+                              styleClass="cancel-info-row">
+                            <children>
+                                <Label text="Return Schedule"
+                                       styleClass="cancel-key"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblReturnSchedule"
+                                       text="-"
+                                       maxWidth="250.0"
+                                       wrapText="true"
+                                       styleClass="cancel-value"/>
+                            </children>
+                        </HBox>
+
+                        <HBox alignment="CENTER_LEFT"
+                              styleClass="cancel-info-row">
+                            <children>
+                                <Label text="Status"
+                                       styleClass="cancel-key"/>
+                                <Region HBox.hgrow="ALWAYS"/>
+                                <Label fx:id="lblStatus"
+                                       text="Pending"
+                                       styleClass="cancel-status-badge, cancel-status-pending"/>
+                            </children>
+                        </HBox>
+
+                        <Region minHeight="1.0"
+                                prefHeight="1.0"
+                                maxHeight="1.0"
+                                styleClass="cancel-divider">
+                            <VBox.margin>
+                                <Insets top="8.0" bottom="10.0"/>
+                            </VBox.margin>
+                        </Region>
+
+                        <Label text="Purpose"
+                               styleClass="cancel-key"/>
+
+                        <Label fx:id="lblPurpose"
+                               text="-"
+                               maxWidth="Infinity"
+                               wrapText="true"
+                               styleClass="cancel-purpose-value">
+                            <VBox.margin>
+                                <Insets top="5.0"/>
+                            </VBox.margin>
+                        </Label>
+
+                    </VBox>
+
+                    <!-- ACTION BUTTONS -->
+                    <HBox alignment="CENTER"
+                          spacing="16.0"
+                          styleClass="cancel-buttons">
+
+                        <children>
+                            <Button text="Keep Reservation"
+                                    minHeight="48.0"
+                                    prefHeight="48.0"
+                                    minWidth="232.0"
+                                    prefWidth="232.0"
+                                    maxWidth="232.0"
+                                    styleClass="cancel-keep-button"
+                                    onAction="#handleKeepReservation"/>
+
+                            <Button text="Yes, Cancel It"
+                                    minHeight="48.0"
+                                    prefHeight="48.0"
+                                    minWidth="232.0"
+                                    prefWidth="232.0"
+                                    maxWidth="232.0"
+                                    styleClass="cancel-confirm-button"
+                                    onAction="#handleConfirmCancellation"/>
+                        </children>
+
+                        <VBox.margin>
+                            <Insets top="5.0"/>
+                        </VBox.margin>
+                    </HBox>
+
+                </VBox>
+
+                <!-- CLOSE ICON -->
+                <Button styleClass="cancel-close-button"
+                        minWidth="32.0"
+                        minHeight="32.0"
+                        prefWidth="32.0"
+                        prefHeight="32.0"
+                        StackPane.alignment="TOP_RIGHT"
+                        onAction="#handleCloseIcon">
+
+                    <StackPane.margin>
+                        <Insets top="12.0" right="12.0"/>
+                    </StackPane.margin>
+
+                    <graphic>
+                        <SVGPath content="M0,0 L14,14 M14,0 L0,14"
+                                 fill="TRANSPARENT"
+                                 stroke="#7687A4"
+                                 strokeLineCap="ROUND"
+                                 strokeWidth="1.8"/>
+                    </graphic>
+                </Button>
+
+            </children>
+        </StackPane>
+
+    </children>
+</StackPane>

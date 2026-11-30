@@ -1,0 +1,199 @@
+package com.dssc.controller.auth.admin;
+
+import com.dssc.dao.UserDAO;
+import com.dssc.dao.impl.UserDAOImpl;
+import com.dssc.model.OperationResult;
+import com.dssc.model.User;
+import com.dssc.service.AdminUserService;
+import com.dssc.service.impl.AdminUserServiceImpl;
+import com.dssc.util.DisplayFormat;
+import com.dssc.util.SessionManager;
+
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Admin Manage Users.
+ *
+ * Lists every account from MySQL and lets the administrator activate or
+ * deactivate one. An administrator can never deactivate their own account.
+ *
+ * Flow: FXML -> controller -> AdminUserService -> UserDAO -> user table.
+ */
+public class AdminUsersController implements AdminRefreshable {
+
+    @FXML private TextField searchField;
+    @FXML private ComboBox<String> roleFilter;
+    @FXML private ComboBox<String> statusFilter;
+    @FXML private Label countLabel;
+    @FXML private Label messageLabel;
+
+    @FXML private TableView<User> userTable;
+    @FXML private TableColumn<User, String> nameColumn;
+    @FXML private TableColumn<User, String> schoolIdColumn;
+    @FXML private TableColumn<User, String> emailColumn;
+    @FXML private TableColumn<User, String> roleColumn;
+    @FXML private TableColumn<User, String> statusColumn;
+    @FXML private TableColumn<User, User> actionColumn;
+
+    private final AdminUserService userService;
+    private final ObservableList<User> rows = FXCollections.observableArrayList();
+
+    private List<User> allUsers = List.of();
+
+    public AdminUsersController() {
+        UserDAO userDAO = new UserDAOImpl();
+        this.userService = new AdminUserServiceImpl(userDAO);
+    }
+
+    @FXML
+    public void initialize() {
+        roleFilter.setItems(FXCollections.observableArrayList(
+                "All Roles", "Student", "Faculty", "Admin"));
+        roleFilter.setValue("All Roles");
+        statusFilter.setItems(FXCollections.observableArrayList(
+                "All Status", "Active", "Inactive"));
+        statusFilter.setValue("All Status");
+
+        configureColumns();
+        userTable.setItems(rows);
+        userTable.setPlaceholder(new Label("No accounts match the current filters."));
+
+        searchField.textProperty().addListener((observable, previous, value) -> applyFilters());
+        roleFilter.valueProperty().addListener((observable, previous, value) -> applyFilters());
+        statusFilter.valueProperty().addListener((observable, previous, value) -> applyFilters());
+
+        refreshData();
+    }
+
+    private void configureColumns() {
+        nameColumn.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getFullName()));
+        schoolIdColumn.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getSchoolId()));
+        emailColumn.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getEmail()));
+        roleColumn.setCellValueFactory(data ->
+                new SimpleStringProperty(DisplayFormat.roleName(data.getValue().getRoleId())));
+
+        statusColumn.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getStatus()));
+        statusColumn.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String status, boolean empty) {
+                super.updateItem(status, empty);
+                if (empty || status == null) {
+                    setGraphic(null);
+                    return;
+                }
+                Label badge = new Label(status);
+                badge.getStyleClass().addAll(DisplayFormat.activeStyleClass(status).split(", "));
+                setGraphic(badge);
+                setText(null);
+            }
+        });
+
+        actionColumn.setCellValueFactory(data ->
+                new javafx.beans.property.SimpleObjectProperty<>(data.getValue()));
+        actionColumn.setCellFactory(column -> new TableCell<>() {
+            private final Button toggle = new Button();
+            {
+                toggle.setOnAction(event -> toggleStatus(getItem()));
+            }
+
+            @Override
+            protected void updateItem(User user, boolean empty) {
+                super.updateItem(user, empty);
+                if (empty || user == null) {
+                    setGraphic(null);
+                    return;
+                }
+                boolean active = "Active".equalsIgnoreCase(user.getStatus());
+                toggle.setText(active ? "Deactivate" : "Activate");
+                toggle.getStyleClass().setAll(active ? "mini-button-danger" : "mini-button");
+                setGraphic(toggle);
+            }
+        });
+    }
+
+    @Override
+    public void refreshData() {
+        allUsers = userService.getUsers();
+        applyFilters();
+    }
+
+    private void applyFilters() {
+        String query = searchField.getText() == null
+                ? "" : searchField.getText().trim().toLowerCase(Locale.ROOT);
+        String role = roleFilter.getValue();
+        String status = statusFilter.getValue();
+
+        List<User> filtered = allUsers.stream()
+                .filter(user -> query.isEmpty()
+                        || contains(user.getFullName(), query)
+                        || contains(user.getSchoolId(), query)
+                        || contains(user.getEmail(), query))
+                .filter(user -> role == null || "All Roles".equals(role)
+                        || role.equalsIgnoreCase(DisplayFormat.roleName(user.getRoleId())))
+                .filter(user -> status == null || "All Status".equals(status)
+                        || status.equalsIgnoreCase(user.getStatus()))
+                .toList();
+
+        rows.setAll(filtered);
+        countLabel.setText(filtered.size() + " account(s)");
+    }
+
+    private boolean contains(String value, String query) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(query);
+    }
+
+    private void toggleStatus(User user) {
+        messageLabel.setText("");
+        if (user == null) {
+            return;
+        }
+
+        User current = SessionManager.getCurrentUser();
+        if (current != null && current.getUserId() == user.getUserId()) {
+            messageLabel.setText("You cannot change the status of your own account.");
+            return;
+        }
+
+        boolean active = "Active".equalsIgnoreCase(user.getStatus());
+        String targetStatus = active ? "Inactive" : "Active";
+
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                (active ? "Deactivate " : "Activate ") + user.getFullName() + "'s account?",
+                ButtonType.CANCEL, ButtonType.OK);
+        confirm.setTitle("Account Status");
+        confirm.setHeaderText(null);
+        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            return;
+        }
+
+        OperationResult result = userService.setAccountStatus(user.getUserId(), targetStatus);
+        if (result.isSuccess()) {
+            refreshData();
+            Alert info = new Alert(Alert.AlertType.INFORMATION, result.getMessage(), ButtonType.OK);
+            info.setTitle("Manage Users");
+            info.setHeaderText(null);
+            info.showAndWait();
+        } else {
+            messageLabel.setText(result.getMessage());
+        }
+    }
+}

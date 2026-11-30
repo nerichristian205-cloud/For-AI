@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.StackPane?>
+
+<VBox alignment="TOP_LEFT"
+      prefWidth="300.0"
+      minWidth="300.0"
+      maxWidth="300.0"
+      spacing="10.0"
+      styleClass="equip-card"
+      xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="com.dssc.controller.auth.student.EquipmentCardController">
+
+    <children>
+
+        <!-- Equipment Image -->
+        <StackPane fx:id="equipmentImageContainer"
+                   prefWidth="276.0"
+                   prefHeight="150.0"
+                   minWidth="276.0"
+                   minHeight="150.0"
+                   maxWidth="276.0"
+                   maxHeight="150.0"
+                   styleClass="equipment-image">
+
+            <children>
+
+                <ImageView fx:id="equipmentImageView"
+                           fitWidth="276.0"
+                           fitHeight="150.0"
+                           smooth="true"
+                           preserveRatio="false"/>
+
+                <Label fx:id="equipmentNoImageLabel"
+                       text="No Image"
+                       styleClass="no-image-label"/>
+
+            </children>
+        </StackPane>
+
+        <!-- Name and Code -->
+        <HBox alignment="CENTER_LEFT"
+              spacing="5.0"
+              styleClass="equip-row-name">
+            <children>
+                <Label fx:id="equipmentNameLabel"
+                       styleClass="equip-name"
+                       text="Equipment Name"
+                       wrapText="true"/>
+
+                <Region HBox.hgrow="ALWAYS"/>
+
+                <Label fx:id="equipmentCodeLabel"
+                       styleClass="equip-id"
+                       text="EQ-000"/>
+            </children>
+        </HBox>
+
+        <!-- Description -->
+        <Label fx:id="equipmentInfoLabel"
+               styleClass="equip-desc"
+               text="Equipment description"
+               wrapText="true"/>
+
+        <!-- Availability and Status -->
+        <HBox alignment="CENTER_LEFT"
+              spacing="6.0"
+              styleClass="equip-row-avail">
+            <children>
+                <Label fx:id="equipmentAvailableLabel"
+                       styleClass="equip-avail"
+                       text="Available: 0"/>
+
+                <Region HBox.hgrow="ALWAYS"/>
+
+                <Label fx:id="equipmentStatusLabel"
+                       styleClass="badge, badge-available"
+                       text="Available"/>
+            </children>
+        </HBox>
+
+        <!-- Action Buttons -->
+        <HBox alignment="CENTER"
+              spacing="10.0"
+              styleClass="equip-btns">
+            <children>
+                <Button fx:id="viewDetailsButton"
+                        text="View Details"
+                        mnemonicParsing="false"
+                        onAction="#handleViewDetails"
+                        styleClass="btn-outline, btn-card, btn-card-left"/>
+
+                <Button fx:id="addToReservationButton"
+                        text="Add to Reservation"
+                        mnemonicParsing="false"
+                        onAction="#handleAddToReservation"
+                        styleClass="btn-primary, btn-card, btn-card-right"/>
+            </children>
+        </HBox>
+
+    </children>
+</VBox>

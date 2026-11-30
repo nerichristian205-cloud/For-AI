@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.Hyperlink?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.image.Image?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<HBox styleClass="root-pane" stylesheets="@../../css/login.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.dssc.controller.auth.LoginController">
+
+    <!-- ================= LEFT PANEL ================= -->
+    <VBox alignment="CENTER_LEFT" maxWidth="1.7976931348623157E308" minWidth="640.0" prefHeight="650.0" prefWidth="648.0" styleClass="left-panel" HBox.hgrow="ALWAYS">
+        <padding>
+            <Insets bottom="40.0" left="60.0" right="60.0" top="55.0" />
+        </padding>
+
+        <Label styleClass="brand-title" text="DSSC" />
+
+        <Label styleClass="brand-subtitle" text="Classroom &amp; Equipment Reservation">
+            <VBox.margin>
+                <Insets top="2.0" />
+            </VBox.margin>
+        </Label>
+
+        <ImageView fitWidth="520.0" pickOnBounds="true" preserveRatio="true">
+            <VBox.margin>
+                <Insets top="42.0" />
+            </VBox.margin>
+            <Image url="@../../images/Logo.jpg" />
+        </ImageView>
+
+        <VBox spacing="4.0">
+            <VBox.margin>
+                <Insets top="38.0" />
+            </VBox.margin>
+            <Label styleClass="tagline-white" text="Reserve rooms and borrow equipment" />
+            <Label styleClass="tagline-blue" text="anytime, in a few clicks." />
+        </VBox>
+    </VBox>
+
+    <!-- ================= RIGHT PANEL ================= -->
+    <StackPane minWidth="500.0" prefHeight="650.0" prefWidth="542.0" styleClass="right-panel" HBox.hgrow="ALWAYS">
+        <padding>
+            <Insets bottom="20.0" left="40.0" right="40.0" top="20.0" />
+        </padding>
+
+        <VBox maxHeight="-Infinity" maxWidth="490.0" prefWidth="490.0">
+
+            <!-- Logo row -->
+            <HBox alignment="CENTER_LEFT" spacing="12.0">
+                <StackPane maxHeight="44.0" maxWidth="44.0" minHeight="44.0" minWidth="44.0" prefHeight="44.0" prefWidth="44.0" styleClass="logo-box">
+                    <Label styleClass="logo-letter" text="D" />
+                </StackPane>
+                <Label styleClass="brand-name" text="DSSC Reserve" />
+            </HBox>
+
+            <Label styleClass="form-title" text="Welcome Back">
+                <VBox.margin>
+                    <Insets top="32.0" />
+                </VBox.margin>
+            </Label>
+            <Label styleClass="form-subtitle" text="Sign in to continue to your account.">
+                <VBox.margin>
+                    <Insets top="2.0" />
+                </VBox.margin>
+            </Label>
+
+            <!-- 1 School ID or Email -->
+            <VBox spacing="6.0">
+                <VBox.margin>
+                    <Insets top="22.0" />
+                </VBox.margin>
+                <Label styleClass="field-label" text="School ID or Email" />
+                <TextField fx:id="txtIdentifier" minHeight="44.0" prefHeight="44.0" promptText="Enter your school ID or email" styleClass="form-input" />
+            </VBox>
+
+            <!-- 2 Password (may Show / Hide sa loob ng field) -->
+            <VBox spacing="6.0">
+                <VBox.margin>
+                    <Insets top="16.0" />
+                </VBox.margin>
+                <Label styleClass="field-label" text="Password" />
+                <StackPane>
+                    <PasswordField fx:id="pfPassword" minHeight="44.0" prefHeight="44.0" promptText="Enter your password" styleClass="form-input, password-input" />
+                    <TextField fx:id="txtPasswordVisible" managed="false" minHeight="44.0" prefHeight="44.0" promptText="Enter your password" styleClass="form-input, password-input" visible="false" />
+                    <Button fx:id="btnShowPassword" focusTraversable="false" mnemonicParsing="false" onAction="#handleTogglePassword" styleClass="show-button" text="Show" StackPane.alignment="CENTER_RIGHT">
+                        <StackPane.margin>
+                            <Insets right="10.0" />
+                        </StackPane.margin>
+                    </Button>
+                </StackPane>
+            </VBox>
+
+            <!-- 3 Remember Me -->
+            <CheckBox fx:id="cbRemember" mnemonicParsing="false" styleClass="remember-check" text="Remember Me">
+                <VBox.margin>
+                    <Insets top="20.0" />
+                </VBox.margin>
+            </CheckBox>
+
+            <!-- 4 Message (error / success) -->
+            <Label fx:id="lblMessage" minHeight="18.0" styleClass="message-label" wrapText="true">
+                <VBox.margin>
+                    <Insets top="6.0" />
+                </VBox.margin>
+            </Label>
+
+            <!-- 5 Login button -->
+            <Button fx:id="btnLogin" defaultButton="true" maxWidth="1.7976931348623157E308" minHeight="46.0" mnemonicParsing="false" onAction="#handleLogin" prefHeight="46.0" styleClass="primary-button" text="Login">
+                <VBox.margin>
+                    <Insets top="6.0" />
+                </VBox.margin>
+            </Button>
+
+            <!-- 6 Register link -->
+            <HBox alignment="CENTER" spacing="4.0">
+                <VBox.margin>
+                    <Insets top="14.0" />
+                </VBox.margin>
+                <Label styleClass="footer-text" text="Don't have an account?" />
+                <Hyperlink fx:id="linkRegister" onAction="#handleRegister" styleClass="footer-link" text="Register" />
+            </HBox>
+        </VBox>
+
+        <!-- Window buttons: minimize, fullscreen, close (kanang itaas) -->
+        <HBox maxHeight="-Infinity" maxWidth="-Infinity" spacing="4.0" StackPane.alignment="TOP_RIGHT">
+            <StackPane.margin>
+                <Insets right="-32.0" top="-12.0" />
+            </StackPane.margin>
+            <Button fx:id="btnMinimize" focusTraversable="false" minHeight="30.0" minWidth="40.0" mnemonicParsing="false" onAction="#handleMinimize" prefHeight="30.0" prefWidth="40.0" styleClass="btn-minimize" text="—" />
+            <Button fx:id="btnFullscreen" focusTraversable="false" minHeight="30.0" minWidth="40.0" mnemonicParsing="false" onAction="#handleFullscreen" prefHeight="30.0" prefWidth="40.0" styleClass="btn-fullscreen" text="□" />
+            <Button fx:id="btnClose" focusTraversable="false" minHeight="30.0" minWidth="40.0" mnemonicParsing="false" onAction="#handleClose" prefHeight="30.0" prefWidth="40.0" styleClass="btn-close" text="✕" />
+        </HBox>
+    </StackPane>
+</HBox>

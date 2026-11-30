@@ -1,0 +1,186 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.VBox?>
+
+<ScrollPane fitToWidth="true"
+            hbarPolicy="NEVER"
+            vbarPolicy="AS_NEEDED"
+            styleClass="details-scroll"
+            stylesheets="@../../../../css/student/equipment-details.css"
+            xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.dssc.controller.auth.student.EquipmentDetailsController">
+
+    <content>
+        <VBox spacing="24.0"
+              styleClass="details-page">
+
+            <!-- MAIN DETAILS CARD -->
+            <HBox spacing="30.0"
+                  styleClass="details-card">
+
+                <!-- LEFT: EQUIPMENT IMAGE AREA -->
+                <VBox spacing="12.0"
+                      prefWidth="420.0"
+                      minWidth="320.0"
+                      styleClass="gallery-section">
+
+                    <Label text="Equipment Image"
+                           styleClass="section-heading"/>
+
+                    <!-- Main Equipment Image -->
+                    <VBox alignment="CENTER"
+                          minHeight="260.0"
+                          prefHeight="300.0"
+                          styleClass="image-placeholder">
+
+                        <ImageView fx:id="equipmentImageView"
+                                   fitWidth="380.0"
+                                   fitHeight="280.0"
+                                   preserveRatio="true"
+                                   smooth="true"/>
+
+                        <Label fx:id="equipmentNoImageLabel"
+                               text="No Image"
+                               styleClass="no-image-label"/>
+
+                    </VBox>
+
+                    <!-- ADDITIONAL IMAGES -->
+                    <Label text="Additional Images"
+                           styleClass="section-heading"/>
+
+                    <HBox spacing="12.0">
+
+                        <Region minHeight="85.0"
+                                prefWidth="120.0"
+                                HBox.hgrow="ALWAYS"
+                                styleClass="thumbnail-placeholder"/>
+
+                        <Region minHeight="85.0"
+                                prefWidth="120.0"
+                                HBox.hgrow="ALWAYS"
+                                styleClass="thumbnail-placeholder"/>
+
+                        <Region minHeight="85.0"
+                                prefWidth="120.0"
+                                HBox.hgrow="ALWAYS"
+                                styleClass="thumbnail-placeholder"/>
+
+                    </HBox>
+
+                </VBox>
+
+                <!-- RIGHT: EQUIPMENT INFORMATION -->
+                <VBox spacing="12.0"
+                      HBox.hgrow="ALWAYS"
+                      styleClass="equipment-information">
+
+                    <!-- EQUIPMENT NAME -->
+                    <Label fx:id="equipmentNameLabel"
+                           text="Equipment Name"
+                           styleClass="equipment-title"/>
+
+                    <!-- CODE AND CATEGORY -->
+                    <Label fx:id="equipmentMetaLabel"
+                           text="Equipment Code • Category"
+                           styleClass="equipment-meta"/>
+
+                    <!-- STATUS -->
+                    <Label fx:id="equipmentStatusLabel"
+                           text="Status"
+                           styleClass="status-badge"/>
+
+                    <!-- DESCRIPTION TITLE -->
+                    <Label text="Description"
+                           styleClass="section-heading">
+
+                        <VBox.margin>
+                            <Insets top="18.0"/>
+                        </VBox.margin>
+
+                    </Label>
+
+                    <!-- DESCRIPTION CONTENT -->
+                    <Label fx:id="equipmentDescriptionLabel"
+                           text="Equipment description will appear here."
+                           wrapText="true"
+                           styleClass="description-text"/>
+
+                    <!-- QUANTITY INFORMATION -->
+                    <HBox spacing="16.0"
+                          styleClass="information-boxes">
+
+                        <!-- TOTAL QUANTITY -->
+                        <VBox spacing="8.0"
+                              HBox.hgrow="ALWAYS"
+                              styleClass="information-box">
+
+                            <Label text="Total Quantity"
+                                   styleClass="information-label"/>
+
+                            <Label fx:id="equipmentTotalQuantityLabel"
+                                   text="0"
+                                   styleClass="information-value"/>
+
+                        </VBox>
+
+                        <!-- AVAILABLE QUANTITY -->
+                        <VBox spacing="8.0"
+                              HBox.hgrow="ALWAYS"
+                              styleClass="information-box">
+
+                            <Label text="Available Quantity"
+                                   styleClass="information-label"/>
+
+                            <Label fx:id="equipmentAvailableQuantityLabel"
+                                   text="Not specified"
+                                   styleClass="information-value"/>
+
+                        </VBox>
+
+                    </HBox>
+
+                    <!-- ACTION BUTTONS -->
+                    <HBox spacing="12.0">
+
+                        <children>
+
+                            <!-- ADD TO RESERVATION (FUNCTION SKIPPED) -->
+                            <Button fx:id="addToReservationButton"
+                                    text="Add to Reservation"
+                                    maxWidth="1.7976931348623157E308"
+                                    HBox.hgrow="ALWAYS"
+                                    onAction="#handleAddToReservation"
+                                    styleClass="select-button"/>
+
+                            <!-- BACK TO EQUIPMENT LIST -->
+                            <Button fx:id="backButton"
+                                    text="Back"
+                                    prefWidth="130.0"
+                                    onAction="#handleBack"
+                                    styleClass="back-button"/>
+
+                        </children>
+
+                        <VBox.margin>
+                            <Insets top="25.0"/>
+                        </VBox.margin>
+
+                    </HBox>
+
+                </VBox>
+
+            </HBox>
+
+        </VBox>
+    </content>
+
+</ScrollPane>

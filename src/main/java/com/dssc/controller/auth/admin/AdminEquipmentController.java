@@ -1,0 +1,432 @@
+package com.dssc.controller.auth.admin;
+
+import com.dssc.dao.AdminDAO;
+import com.dssc.dao.ClassroomDAO;
+import com.dssc.dao.EquipmentDAO;
+import com.dssc.dao.impl.AdminDAOImpl;
+import com.dssc.dao.impl.ClassroomDAOImpl;
+import com.dssc.dao.impl.EquipmentDAOImpl;
+import com.dssc.model.Equipment;
+import com.dssc.model.LookupItem;
+import com.dssc.model.OperationResult;
+import com.dssc.service.AdminCatalogService;
+import com.dssc.service.ImageStorageService;
+import com.dssc.service.impl.AdminCatalogServiceImpl;
+import com.dssc.service.impl.ImageStorageServiceImpl;
+import com.dssc.util.DisplayFormat;
+
+import javafx.beans.property.SimpleObjectProperty;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableCell;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextArea;
+import javafx.scene.control.TextField;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
+import javafx.stage.FileChooser;
+
+import java.io.File;
+
+/**
+ * Admin Equipment Management.
+ *
+ * Available stock is never stored: it is calculated as
+ * equipment.total_quantity minus the quantities committed by Pending/Approved
+ * equipment reservations. Total stock can never be lowered below what is
+ * already committed.
+ *
+ * Flow: FXML -> this controller -> AdminCatalogService -> EquipmentDAO -> MySQL.
+ */
+public class AdminEquipmentController implements AdminRefreshable {
+
+    @FXML private TableView<Equipment> equipmentTable;
+    @FXML private TableColumn<Equipment, Equipment> imageColumn;
+    @FXML private TableColumn<Equipment, String> nameColumn;
+    @FXML private TableColumn<Equipment, Integer> totalColumn;
+    @FXML private TableColumn<Equipment, Integer> availableColumn;
+    @FXML private TableColumn<Equipment, String> statusColumn;
+    @FXML private TableColumn<Equipment, Equipment> actionsColumn;
+
+    @FXML private Label formTitleLabel;
+    @FXML private TextField nameField;
+    @FXML private TextField codeField;
+    @FXML private TextArea descriptionArea;
+    @FXML private TextField quantityField;
+    @FXML private ComboBox<String> statusCombo;
+    @FXML private ComboBox<LookupItem> categoryCombo;
+    @FXML private Label stockHintLabel;
+    @FXML private ImageView imagePreview;
+    @FXML private Label imagePlaceholderLabel;
+    @FXML private Label messageLabel;
+
+    private final AdminCatalogService catalogService;
+    private final ObservableList<Equipment> equipmentItems = FXCollections.observableArrayList();
+
+    private Equipment editing;
+    private File pendingImage;
+    private boolean removeExistingImage;
+
+    public AdminEquipmentController() {
+        ClassroomDAO classroomDAO = new ClassroomDAOImpl();
+        EquipmentDAO equipmentDAO = new EquipmentDAOImpl();
+        AdminDAO adminDAO = new AdminDAOImpl();
+        ImageStorageService imageStorageService = new ImageStorageServiceImpl();
+        this.catalogService = new AdminCatalogServiceImpl(
+                classroomDAO, equipmentDAO, adminDAO, imageStorageService);
+    }
+
+    @FXML
+    public void initialize() {
+        statusCombo.setItems(FXCollections.observableArrayList("Active", "Inactive"));
+        configureColumns();
+        equipmentTable.setItems(equipmentItems);
+        equipmentTable.setPlaceholder(new Label("No equipment yet. Add the first item."));
+        loadCategories();
+        refreshData();
+        resetForm();
+    }
+
+    private void loadCategories() {
+        try {
+            categoryCombo.setItems(FXCollections.observableArrayList(
+                    catalogService.getEquipmentCategories()));
+        } catch (Exception exception) {
+            messageLabel.setText("Unable to load equipment categories.");
+        }
+    }
+
+    // =========================================================
+    // TABLE
+    // =========================================================
+
+    private void configureColumns() {
+        imageColumn.setCellValueFactory(data -> new SimpleObjectProperty<>(data.getValue()));
+        imageColumn.setCellFactory(column -> new TableCell<>() {
+            private final ImageView view = new ImageView();
+            {
+                view.setFitWidth(44);
+                view.setFitHeight(44);
+                view.setPreserveRatio(true);
+                view.setSmooth(true);
+            }
+
+            @Override
+            protected void updateItem(Equipment equipment, boolean empty) {
+                super.updateItem(equipment, empty);
+                if (empty || equipment == null) {
+                    setGraphic(null);
+                    return;
+                }
+                Image image = catalogService.loadImage(equipment.getImagePath());
+                view.setImage(image != null ? image : catalogService.getPlaceholder());
+                setGraphic(view);
+            }
+        });
+
+        nameColumn.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getEquipmentName()));
+        nameColumn.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String name, boolean empty) {
+                super.updateItem(name, empty);
+                if (empty || name == null) {
+                    setGraphic(null);
+                    return;
+                }
+                Equipment equipment = getTableView().getItems().get(getIndex());
+                Label title = new Label(name);
+                title.getStyleClass().add("cell-title");
+                Label subtitle = new Label(equipment.getEquipmentCode()
+                        + (equipment.getDescription() == null || equipment.getDescription().isBlank()
+                        ? "" : " · " + DisplayFormat.truncate(equipment.getDescription(), 42)));
+                subtitle.getStyleClass().add("cell-subtitle");
+                setGraphic(new VBox(2, title, subtitle));
+                setText(null);
+            }
+        });
+
+        totalColumn.setCellValueFactory(data ->
+                new SimpleObjectProperty<>(data.getValue().getTotalQuantity()));
+        availableColumn.setCellValueFactory(data ->
+                new SimpleObjectProperty<>(catalogService.getAvailableQuantity(
+                        data.getValue().getEquipmentId())));
+
+        statusColumn.setCellValueFactory(data ->
+                new SimpleStringProperty(data.getValue().getStatus()));
+        statusColumn.setCellFactory(column -> new TableCell<>() {
+            @Override
+            protected void updateItem(String status, boolean empty) {
+                super.updateItem(status, empty);
+                if (empty || status == null) {
+                    setGraphic(null);
+                    return;
+                }
+                Label badge = new Label(status);
+                badge.getStyleClass().addAll(DisplayFormat.activeStyleClass(status).split(", "));
+                setGraphic(badge);
+                setText(null);
+            }
+        });
+
+        actionsColumn.setCellValueFactory(data -> new SimpleObjectProperty<>(data.getValue()));
+        actionsColumn.setCellFactory(column -> new TableCell<>() {
+            private final Button view = new Button("View");
+            private final Button edit = new Button("Edit");
+            private final Button delete = new Button("Delete");
+            private final HBox box = new HBox(6, view, edit, delete);
+            {
+                view.getStyleClass().add("mini-button");
+                edit.getStyleClass().add("mini-button");
+                delete.getStyleClass().add("mini-button-danger");
+                view.setOnAction(event -> showDetails(getItem()));
+                edit.setOnAction(event -> selectForEdit(getItem()));
+                delete.setOnAction(event -> confirmDelete(getItem()));
+            }
+
+            @Override
+            protected void updateItem(Equipment equipment, boolean empty) {
+                super.updateItem(equipment, empty);
+                setGraphic(empty || equipment == null ? null : box);
+            }
+        });
+
+        equipmentTable.getSelectionModel().selectedItemProperty().addListener(
+                (observable, previous, selected) -> {
+                    if (selected != null) {
+                        selectForEdit(selected);
+                    }
+                });
+    }
+
+    @Override
+    public void refreshData() {
+        equipmentItems.setAll(catalogService.getEquipment());
+    }
+
+    // =========================================================
+    // FORM
+    // =========================================================
+
+    private void selectForEdit(Equipment equipment) {
+        if (equipment == null) {
+            return;
+        }
+        editing = equipment;
+        pendingImage = null;
+        removeExistingImage = false;
+
+        formTitleLabel.setText("Edit Equipment");
+        nameField.setText(equipment.getEquipmentName());
+        codeField.setText(equipment.getEquipmentCode());
+        descriptionArea.setText(equipment.getDescription());
+        quantityField.setText(String.valueOf(equipment.getTotalQuantity()));
+        statusCombo.setValue(equipment.getStatus() == null ? "Active" : equipment.getStatus());
+        for (LookupItem item : categoryCombo.getItems()) {
+            if (item.getId() == equipment.getCategoryId()) {
+                categoryCombo.setValue(item);
+                break;
+            }
+        }
+
+        int committed = catalogService.getCommittedQuantity(equipment.getEquipmentId());
+        int available = catalogService.getAvailableQuantity(equipment.getEquipmentId());
+        stockHintLabel.setText("Committed to active reservations: " + committed
+                + " · Available now: " + available);
+        messageLabel.setText("");
+        showImage(equipment.getImagePath());
+    }
+
+    private void showImage(String path) {
+        Image image = catalogService.loadImage(path);
+        imagePreview.setImage(image);
+        imagePlaceholderLabel.setVisible(image == null);
+    }
+
+    @FXML
+    private void handleNew() {
+        resetForm();
+    }
+
+    private void resetForm() {
+        editing = null;
+        pendingImage = null;
+        removeExistingImage = false;
+        formTitleLabel.setText("Add Equipment");
+        nameField.clear();
+        codeField.clear();
+        descriptionArea.clear();
+        quantityField.clear();
+        statusCombo.setValue("Active");
+        if (!categoryCombo.getItems().isEmpty()) {
+            categoryCombo.setValue(categoryCombo.getItems().get(0));
+        }
+        stockHintLabel.setText("");
+        messageLabel.setText("");
+        imagePreview.setImage(null);
+        imagePlaceholderLabel.setVisible(true);
+        equipmentTable.getSelectionModel().clearSelection();
+    }
+
+    @FXML
+    private void handleSave() {
+        messageLabel.setText("");
+
+        int quantity;
+        try {
+            quantity = Integer.parseInt(quantityField.getText().trim());
+        } catch (NumberFormatException exception) {
+            messageLabel.setText("Total quantity must be a whole number.");
+            return;
+        }
+        if (quantity < 0) {
+            messageLabel.setText("Total quantity cannot be negative.");
+            return;
+        }
+
+        LookupItem category = categoryCombo.getValue();
+        if (category == null) {
+            messageLabel.setText("Please select an equipment category.");
+            return;
+        }
+
+        Equipment equipment = new Equipment();
+        if (editing != null) {
+            equipment.setEquipmentId(editing.getEquipmentId());
+            equipment.setImagePath(editing.getImagePath());
+        }
+        equipment.setEquipmentName(nameField.getText());
+        equipment.setEquipmentCode(codeField.getText());
+        equipment.setDescription(descriptionArea.getText());
+        equipment.setTotalQuantity(quantity);
+        equipment.setCategoryId(category.getId());
+        equipment.setStatus(statusCombo.getValue() == null ? "Active" : statusCombo.getValue());
+
+        OperationResult result = catalogService.saveEquipment(
+                equipment, pendingImage, removeExistingImage);
+
+        if (result.isSuccess()) {
+            refreshData();
+            resetForm();
+            showInfo(result.getMessage());
+        } else {
+            messageLabel.setText(result.getMessage());
+        }
+    }
+
+    @FXML
+    private void handleCancel() {
+        resetForm();
+    }
+
+    @FXML
+    private void handleUploadImage() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Select Equipment Image");
+        chooser.getExtensionFilters().addAll(
+                new FileChooser.ExtensionFilter("Image files",
+                        "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.webp", "*.tif", "*.tiff"),
+                new FileChooser.ExtensionFilter("All files", "*.*"));
+
+        File selected = chooser.showOpenDialog(null);
+        if (selected == null) {
+            return;
+        }
+        pendingImage = selected;
+        removeExistingImage = false;
+
+        Image preview = new Image(selected.toURI().toString(), false);
+        if (preview.isError()) {
+            imagePreview.setImage(null);
+            imagePlaceholderLabel.setVisible(true);
+            messageLabel.setText("This file cannot be previewed. Supported: PNG, JPG, JPEG, BMP, GIF, WebP, TIFF.");
+            return;
+        }
+        imagePreview.setImage(preview);
+        imagePlaceholderLabel.setVisible(false);
+        messageLabel.setText("New image selected. Save to store it.");
+    }
+
+    @FXML
+    private void handleRemoveImage() {
+        pendingImage = null;
+        removeExistingImage = true;
+        imagePreview.setImage(null);
+        imagePlaceholderLabel.setVisible(true);
+        messageLabel.setText("The image will be removed when you save.");
+    }
+
+    private void confirmDelete(Equipment equipment) {
+        if (equipment == null) {
+            messageLabel.setText("Please select an equipment item to delete.");
+            return;
+        }
+
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
+                "Delete " + equipment.getEquipmentName() + "? This cannot be undone.",
+                ButtonType.CANCEL, ButtonType.OK);
+        alert.setTitle("Delete Equipment");
+        alert.setHeaderText(null);
+        alert.showAndWait().ifPresent(choice -> {
+            if (choice == ButtonType.OK) {
+                OperationResult result = catalogService.deleteEquipment(equipment.getEquipmentId());
+                if (result.isSuccess()) {
+                    refreshData();
+                    resetForm();
+                    showInfo(result.getMessage());
+                } else {
+                    messageLabel.setText(result.getMessage());
+                }
+            }
+        });
+    }
+
+    /** Read-only details dialog: one image plus stock information. */
+    private void showDetails(Equipment equipment) {
+        if (equipment == null) {
+            return;
+        }
+        ImageView preview = new ImageView();
+        Image image = catalogService.loadImage(equipment.getImagePath());
+        preview.setImage(image != null ? image : catalogService.getPlaceholder());
+        preview.setFitWidth(260);
+        preview.setFitHeight(170);
+        preview.setPreserveRatio(true); // complete image, never cropped
+        preview.setSmooth(true);
+
+        Label details = new Label(
+                equipment.getEquipmentName() + " (" + equipment.getEquipmentCode() + ")\n"
+                        + "Category: " + equipment.getCategoryName() + "\n"
+                        + "Total quantity: " + equipment.getTotalQuantity() + "\n"
+                        + "Committed: " + catalogService.getCommittedQuantity(
+                                equipment.getEquipmentId()) + "\n"
+                        + "Available now: " + catalogService.getAvailableQuantity(
+                                equipment.getEquipmentId()) + "\n"
+                        + "Status: " + equipment.getStatus() + "\n\n"
+                        + (equipment.getDescription() == null ? "" : equipment.getDescription()));
+        details.setWrapText(true);
+
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Equipment Details");
+        alert.setHeaderText(null);
+        alert.getDialogPane().setContent(new VBox(12, preview, details));
+        alert.showAndWait();
+    }
+
+    private void showInfo(String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
+        alert.setTitle("Equipment Management");
+        alert.setHeaderText(null);
+        alert.showAndWait();
+    }
+}
