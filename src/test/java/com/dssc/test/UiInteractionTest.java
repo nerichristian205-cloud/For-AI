@@ -70,6 +70,10 @@ import javax.imageio.ImageIO;
  *   3. Student submits a classroom-only reservation.
  *   4. Student submits an equipment-only reservation.
  *   5. Admin approves one pending request and rejects the other, with remarks.
+ *   6. Student cancels a pending equipment request from My Reservations and
+ *      verifies the stock is released.
+ *   7. Student cancels a pending classroom request from My Reservations and
+ *      verifies the time slot is available again.
  *
  * Run with:
  *   -Dglass.platform=Monocle -Dmonocle.platform=Headless -Dprism.order=sw
@@ -91,6 +95,15 @@ public class UiInteractionTest extends Application {
 
     private static File sampleImage;
     private static Stage testStage;
+
+    private record CreatedReservations(int classroomId, int equipmentId) {
+    }
+
+    private record ReservationForm(
+            Parent root,
+            MakeReservationContentController controller,
+            StudentDashboardController dashboard) {
+    }
 
     // =========================================================
     // DATABASE PREPARATION (before the JavaFX toolkit starts)
@@ -128,9 +141,11 @@ public class UiInteractionTest extends Application {
 
         // Remove images from an earlier run so path assertions are unambiguous.
         String imagesDir = System.getProperty("dssc.images.dir");
-        if (imagesDir != null && !imagesDir.isBlank()) {
-            deleteRecursively(new File(imagesDir));
+        if (imagesDir == null || imagesDir.isBlank()) {
+            throw new IllegalStateException(
+                    "Set -Ddssc.images.dir to a writable folder before running this test.");
         }
+        deleteRecursively(new File(imagesDir));
 
         sampleImage = createSampleImage();
         System.out.println("Prepared database, student account and sample image: "
@@ -180,8 +195,8 @@ public class UiInteractionTest extends Application {
 
         try {
             User admin = new UserDAOImpl().findByIdentifier("admin@dssc.edu.ph");
-            require("seeded administrator present", admin != null);
-            require("seeded student present",
+            check("seeded administrator present", admin != null);
+            check("seeded student present",
                     new UserDAOImpl().findByIdentifier(STUDENT_EMAIL) != null);
 
             SessionManager.setCurrentUser(admin);
@@ -190,8 +205,9 @@ public class UiInteractionTest extends Application {
             Equipment equipment = createEquipmentThroughUi();
             User student = new UserDAOImpl().findByIdentifier(STUDENT_EMAIL);
 
-            int[] reservationIds = submitBothReservations(student, classroom, equipment);
-            reviewReservations(admin, reservationIds[0], reservationIds[1]);
+            CreatedReservations reservations = submitBothReservations(
+                    student, classroom, equipment);
+            reviewReservations(admin, reservations);
             cancelEquipmentReservation(student, equipment);
             cancelClassroomReservation(student, classroom);
 
@@ -291,15 +307,14 @@ public class UiInteractionTest extends Application {
     // 3 + 4. BOTH STUDENT RESERVATION TYPES
     // =========================================================
 
-    private int[] submitBothReservations(
+    private CreatedReservations submitBothReservations(
             User student,
             Classroom classroom,
             Equipment equipment) throws Exception {
 
         SessionManager.setCurrentUser(student);
 
-        FXMLLoader dashboardLoader = load(STUDENT + "StudentDashboard.fxml");
-        StudentDashboardController dashboard = dashboardLoader.getController();
+        StudentDashboardController dashboard = openStudentDashboard();
 
         int classroomReservationId = submitClassroomReservation(
                 dashboard, classroom, student, 7, LocalTime.of(9, 0),
@@ -309,7 +324,7 @@ public class UiInteractionTest extends Application {
                 dashboard, equipment, student, 8,
                 "Equipment-only UI interaction booking");
 
-        return new int[]{classroomReservationId, equipmentReservationId};
+        return new CreatedReservations(classroomReservationId, equipmentReservationId);
     }
 
     private int submitClassroomReservation(
@@ -321,25 +336,16 @@ public class UiInteractionTest extends Application {
             LocalTime endTime,
             String purpose) throws Exception {
 
-        FXMLLoader loader = load(STUDENT_CONTENT + "MakeReservationContent.fxml");
-        Parent root = loader.getRoot();
-        MakeReservationContentController controller = loader.getController();
-        controller.setDashboardController(dashboard);
-
         LocalDate date = LocalDate.now().plusDays(dayOffset);
-        controller.setSelectedClassroom(classroom);
+        ReservationForm form = openReservationForm(dashboard);
+        form.controller().setSelectedClassroom(classroom);
 
-        ((DatePicker) root.lookup("#reservationDatePicker")).setValue(date);
-        combo(root, "#startTimeComboBox").setValue(startTime);
-        combo(root, "#endTimeComboBox").setValue(endTime);
-        text(root, "#purposeTextField").setText(purpose);
+        ((DatePicker) form.root().lookup("#reservationDatePicker")).setValue(date);
+        combo(form.root(), "#startTimeComboBox").setValue(startTime);
+        combo(form.root(), "#endTimeComboBox").setValue(endTime);
+        text(form.root(), "#purposeTextField").setText(purpose);
 
-        click(root, "Check Availability");
-        Button submit = (Button) root.lookup("#submitReservationButton");
-        check("classroom form enables Submit after availability passes", !submit.isDisabled());
-
-        click(root, "Submit Reservation");
-        dashboard.hideReservationSuccessOverlay();
+        submitThroughUi(form, "classroom");
 
         int id = queryInt(
                 "SELECT r.reservation_id FROM reservation r "
@@ -348,16 +354,7 @@ public class UiInteractionTest extends Application {
                         + "ORDER BY r.reservation_id DESC LIMIT 1",
                 student.getUserId(), classroom.getClassroomId(), date);
 
-        check("classroom reservation row exists after Submit", id > 0);
-        check("classroom reservation type is Classroom",
-                "Classroom".equals(queryString(
-                        "SELECT reservation_type FROM reservation WHERE reservation_id = ?", id)));
-        check("classroom reservation is Pending",
-                "Pending".equals(queryString(
-                        "SELECT status FROM reservation WHERE reservation_id = ?", id)));
-        check("classroom reservation keeps the typed purpose",
-                purpose.equals(queryString(
-                        "SELECT purpose FROM reservation WHERE reservation_id = ?", id)));
+        checkPendingReservation(id, "classroom", "Classroom", purpose);
         check("classroom child row stores the chosen date",
                 date.toString().equals(queryString(
                         "SELECT reservation_date FROM classroom_reservation WHERE reservation_id = ?", id)));
@@ -379,27 +376,19 @@ public class UiInteractionTest extends Application {
             int dayOffset,
             String purpose) throws Exception {
 
-        FXMLLoader loader = load(STUDENT_CONTENT + "MakeReservationContent.fxml");
-        Parent root = loader.getRoot();
-        MakeReservationContentController controller = loader.getController();
-        controller.setDashboardController(dashboard);
-
+        ReservationForm form = openReservationForm(dashboard);
         check("equipment can be added to the reservation cart",
-                controller.addEquipmentFromNavigation(equipment));
+                form.controller().addEquipmentFromNavigation(equipment));
 
         LocalDate borrowDate = LocalDate.now().plusDays(dayOffset);
-        ((DatePicker) root.lookup("#equipmentBorrowDatePicker")).setValue(borrowDate);
-        combo(root, "#equipmentBorrowTimeComboBox").setValue(LocalTime.of(8, 0));
-        ((DatePicker) root.lookup("#returnDatePicker")).setValue(borrowDate);
-        combo(root, "#returnTimeComboBox").setValue(LocalTime.of(12, 0));
-        text(root, "#purposeTextField").setText(purpose);
+        ((DatePicker) form.root().lookup("#equipmentBorrowDatePicker"))
+                .setValue(borrowDate);
+        combo(form.root(), "#equipmentBorrowTimeComboBox").setValue(LocalTime.of(8, 0));
+        ((DatePicker) form.root().lookup("#returnDatePicker")).setValue(borrowDate);
+        combo(form.root(), "#returnTimeComboBox").setValue(LocalTime.of(12, 0));
+        text(form.root(), "#purposeTextField").setText(purpose);
 
-        click(root, "Check Availability");
-        Button submit = (Button) root.lookup("#submitReservationButton");
-        check("equipment form enables Submit after availability passes", !submit.isDisabled());
-
-        click(root, "Submit Reservation");
-        dashboard.hideReservationSuccessOverlay();
+        submitThroughUi(form, "equipment");
 
         int id = queryInt(
                 "SELECT r.reservation_id FROM reservation r "
@@ -408,16 +397,7 @@ public class UiInteractionTest extends Application {
                         + "ORDER BY r.reservation_id DESC LIMIT 1",
                 student.getUserId(), borrowDate);
 
-        check("equipment reservation row exists after Submit", id > 0);
-        check("equipment reservation type is Equipment",
-                "Equipment".equals(queryString(
-                        "SELECT reservation_type FROM reservation WHERE reservation_id = ?", id)));
-        check("equipment reservation is Pending",
-                "Pending".equals(queryString(
-                        "SELECT status FROM reservation WHERE reservation_id = ?", id)));
-        check("equipment reservation keeps the typed purpose",
-                purpose.equals(queryString(
-                        "SELECT purpose FROM reservation WHERE reservation_id = ?", id)));
+        checkPendingReservation(id, "equipment", "Equipment", purpose);
         check("equipment child row stores the borrow period",
                 "08:00:00".equals(queryString(
                         "SELECT borrow_time FROM equipment_reservation WHERE reservation_id = ?", id))
@@ -435,11 +415,55 @@ public class UiInteractionTest extends Application {
         return id;
     }
 
+    private StudentDashboardController openStudentDashboard() throws Exception {
+        return load(STUDENT + "StudentDashboard.fxml").getController();
+    }
+
+    private ReservationForm openReservationForm(StudentDashboardController dashboard)
+            throws Exception {
+        FXMLLoader loader = load(STUDENT_CONTENT + "MakeReservationContent.fxml");
+        MakeReservationContentController controller = loader.getController();
+        controller.setDashboardController(dashboard);
+        return new ReservationForm(loader.getRoot(), controller, dashboard);
+    }
+
+    /** Check availability, submit, and close the success overlay. */
+    private void submitThroughUi(ReservationForm form, String label) {
+        click(form.root(), "Check Availability");
+        Button submit = (Button) form.root().lookup("#submitReservationButton");
+        check(label + " form enables Submit after availability passes", !submit.isDisabled());
+
+        click(form.root(), "Submit Reservation");
+        form.dashboard().hideReservationSuccessOverlay();
+    }
+
+    /** Header assertions shared by both reservation types. */
+    private void checkPendingReservation(
+            int reservationId, String label, String type, String purpose) throws Exception {
+        check(label + " reservation row exists after Submit", reservationId > 0);
+        check(label + " reservation type is " + type,
+                type.equals(queryString(
+                        "SELECT reservation_type FROM reservation WHERE reservation_id = ?",
+                        reservationId)));
+        check(label + " reservation is Pending",
+                "Pending".equals(queryString(
+                        "SELECT status FROM reservation WHERE reservation_id = ?",
+                        reservationId)));
+        check(label + " reservation keeps the typed purpose",
+                purpose.equals(queryString(
+                        "SELECT purpose FROM reservation WHERE reservation_id = ?",
+                        reservationId)));
+    }
+
     // =========================================================
     // 5. ADMIN APPROVE / REJECT WITH REMARKS
     // =========================================================
 
-    private void reviewReservations(User admin, int classroomId, int equipmentId) throws Exception {
+    private void reviewReservations(User admin, CreatedReservations reservations)
+            throws Exception {
+
+        int classroomId = reservations.classroomId();
+        int equipmentId = reservations.equipmentId();
 
         SessionManager.setCurrentUser(admin);
 
@@ -452,7 +476,7 @@ public class UiInteractionTest extends Application {
         TableView<Reservation> table = (TableView<Reservation>) root.lookup("#reservationTable");
 
         Reservation classroomRow = findRow(table, classroomId);
-        require("classroom request is listed in the admin table", classroomRow != null);
+        check("classroom request is listed in the admin table", classroomRow != null);
         table.getSelectionModel().clearSelection();
         table.getSelectionModel().select(classroomRow);
 
@@ -460,7 +484,7 @@ public class UiInteractionTest extends Application {
         remarks.setText("Approved after checking the room calendar.");
         check("selected classroom request loads its detail panel",
                 "Classroom only".equals(
-                        ((javafx.scene.control.Label) root.lookup("#detailTypeBadge")).getText()));
+                        ((Label) root.lookup("#detailTypeBadge")).getText()));
 
         answerNextDialog();
         click(root, "Approve");
@@ -479,14 +503,14 @@ public class UiInteractionTest extends Application {
                         classroomId) != null);
 
         Reservation equipmentRow = findRow(table, equipmentId);
-        require("equipment request is listed in the admin table", equipmentRow != null);
+        check("equipment request is listed in the admin table", equipmentRow != null);
         table.getSelectionModel().clearSelection();
         table.getSelectionModel().select(equipmentRow);
 
         remarks.setText("Rejected: equipment reserved for a laboratory class.");
         check("selected equipment request loads its detail panel",
                 "Equipment only".equals(
-                        ((javafx.scene.control.Label) root.lookup("#detailTypeBadge")).getText()));
+                        ((Label) root.lookup("#detailTypeBadge")).getText()));
 
         answerNextDialog();
         click(root, "Reject");
@@ -522,11 +546,11 @@ public class UiInteractionTest extends Application {
 
         SessionManager.setCurrentUser(student);
 
-        FXMLLoader formDashboard = load(STUDENT + "StudentDashboard.fxml");
+        StudentDashboardController dashboard = openStudentDashboard();
 
         // A fresh request so an earlier rejected row cannot mask the result.
         int reservationId = submitEquipmentReservation(
-                formDashboard.getController(), equipment, student, 9,
+                dashboard, equipment, student, 9,
                 "Equipment booking to be cancelled");
         String reservationCode = queryString(
                 "SELECT reservation_code FROM reservation WHERE reservation_id = ?",
@@ -536,23 +560,9 @@ public class UiInteractionTest extends Application {
                 new EquipmentDAOImpl().getCommittedQuantity(
                         equipment.getEquipmentId()) == 1);
 
-        Parent dashboardRoot = openMyReservations(student);
+        cancelFromMyReservations(student, reservationId, reservationCode, "equipment");
 
-        Node row = findReservationRow(dashboardRoot, reservationCode);
-        require("pending reservation row is shown in My Reservations", row != null);
-
-        Button cancel = findButton(row, "Cancel");
-        require("cancel button is present on the pending row", cancel != null);
-        check("cancel button is enabled for the pending row", !cancel.isDisabled());
-
-        answerCancellationDialog();
-        cancel.fire();
-
-        check("confirming the dialog sets the status to Cancelled",
-                "Cancelled".equals(queryString(
-                        "SELECT status FROM reservation WHERE reservation_id = ?",
-                        reservationId)));
-        check("confirming the dialog releases the equipment stock",
+        check("equipment cancellation releases the committed stock",
                 new EquipmentDAOImpl().getCommittedQuantity(
                         equipment.getEquipmentId()) == 0);
         check("cancelled reservation keeps its equipment history row",
@@ -571,13 +581,13 @@ public class UiInteractionTest extends Application {
 
         SessionManager.setCurrentUser(student);
 
-        FXMLLoader formDashboard = load(STUDENT + "StudentDashboard.fxml");
+        StudentDashboardController dashboard = openStudentDashboard();
         LocalDate date = LocalDate.now().plusDays(10);
         LocalTime start = LocalTime.of(13, 0);
         LocalTime end = LocalTime.of(14, 0);
 
         int reservationId = submitClassroomReservation(
-                formDashboard.getController(), classroom, student, 10,
+                dashboard, classroom, student, 10,
                 start, end, "Classroom booking to be cancelled");
         String reservationCode = queryString(
                 "SELECT reservation_code FROM reservation WHERE reservation_id = ?",
@@ -588,28 +598,41 @@ public class UiInteractionTest extends Application {
                 !reservations.areResourcesAvailable(
                         classroom.getClassroomId(), date, start, end, List.of()));
 
-        Parent dashboardRoot = openMyReservations(student);
+        cancelFromMyReservations(student, reservationId, reservationCode, "classroom");
 
-        Node row = findReservationRow(dashboardRoot, reservationCode);
-        require("pending classroom row is shown in My Reservations", row != null);
-
-        Button cancel = findButton(row, "Cancel");
-        require("cancel button is present on the classroom row", cancel != null);
-        check("cancel button is enabled for the pending classroom row", !cancel.isDisabled());
-
-        answerCancellationDialog();
-        cancel.fire();
-
-        check("classroom cancellation stores the Cancelled status",
-                "Cancelled".equals(queryString(
-                        "SELECT status FROM reservation WHERE reservation_id = ?",
-                        reservationId)));
         check("cancelled classroom slot is available again",
                 reservations.areResourcesAvailable(
                         classroom.getClassroomId(), date, start, end, List.of()));
         check("cancelled classroom keeps its schedule history row",
                 queryInt("SELECT COUNT(*) FROM classroom_reservation "
                         + "WHERE reservation_id = ?", reservationId) == 1);
+    }
+
+    /**
+     * Opens My Reservations, clicks Cancel on the matching row, confirms the
+     * modal, and verifies the persisted status.
+     */
+    private void cancelFromMyReservations(
+            User student, int reservationId, String reservationCode, String label)
+            throws Exception {
+
+        Parent root = openMyReservations(student);
+
+        Node row = findReservationRow(root, reservationCode);
+        check("pending " + label + " row is shown in My Reservations", row != null);
+
+        Button cancel = findButton(row, "Cancel");
+        check("cancel button is present on the " + label + " row", cancel != null);
+        check("cancel button is enabled for the pending " + label + " row",
+                !cancel.isDisabled());
+
+        answerCancellationDialog();
+        cancel.fire();
+
+        check(label + " cancellation stores the Cancelled status",
+                "Cancelled".equals(queryString(
+                        "SELECT status FROM reservation WHERE reservation_id = ?",
+                        reservationId)));
     }
 
     /** Opens the student dashboard and clicks the My Reservations sidebar item. */
@@ -709,7 +732,7 @@ public class UiInteractionTest extends Application {
 
     private void click(Parent root, String text) {
         Button button = findButton(root, text);
-        require("button \"" + text + "\" exists", button != null);
+        check("button \"" + text + "\" exists", button != null);
         button.fire();
     }
 
@@ -790,7 +813,6 @@ public class UiInteractionTest extends Application {
 
     private File storedImageFile(String storedPath) {
         String imagesDir = System.getProperty("dssc.images.dir");
-        require("dssc.images.dir is configured for the test", imagesDir != null);
         String relative = storedPath.startsWith("images/")
                 ? storedPath.substring("images/".length())
                 : storedPath;
@@ -839,7 +861,4 @@ public class UiInteractionTest extends Application {
         }
     }
 
-    private static void require(String name, boolean condition) {
-        check(name, condition);
-    }
 }

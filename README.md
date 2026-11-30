@@ -227,7 +227,7 @@ Latest local results (MySQL 8.0.45, JDK 21.0.13, JavaFX 21.0.13):
 | Fresh install | 20 / 20 passed |
 | Migration + database/application integration | 85 / 85 passed |
 | Headless JavaFX screen load | 14 / 14 passed |
-| Headless JavaFX interaction (clicks + database rows) | 97 / 97 passed |
+| Headless JavaFX interaction (clicks + database rows) | 95 / 95 passed |
 
 ---
 
