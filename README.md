@@ -182,6 +182,9 @@ Additional suites:
 
 * `FreshInstallTest` — `01_schema.sql` + seed on an empty server, table/view
   checks, seeded admin sign-in.
+* `DumpImportTest` — drops the database, imports only
+  `database/dumps/dssc_reservation_db.sql`, then checks the 11 tables, the
+  view, seed counts and the seeded administrator sign-in.
 * `UiSmokeTest` — starts the JavaFX toolkit headlessly (Monocle) and loads all
   14 main screens with their controllers, CSS and database calls.
 * `UiInteractionTest` — drives the real controls headlessly (Monocle), pressing
@@ -194,8 +197,9 @@ Additional suites:
   pending classroom request (checking that the time slot becomes available
   again). Modal alerts and the custom cancel dialog are answered by the test.
 
-`UiInteractionTest` and `FreshInstallTest` rebuild the `dssc_reservation_db`
- database, so never point them at a database you want to keep.
+`UiInteractionTest`, `FreshInstallTest` and `DumpImportTest` rebuild the
+`dssc_reservation_db` database, so never point them at a database you want to
+keep.
 
 Run (Linux example, MySQL on port 3307):
 
@@ -230,6 +234,7 @@ Latest local results (MySQL 8.0.45, JDK 21.0.13, JavaFX 21.0.13):
 | Suite | Result |
 | --- | --- |
 | Fresh install | 20 / 20 passed |
+| Import-only dump | 24 / 24 passed |
 | Migration + database/application integration | 85 / 85 passed |
 | Headless JavaFX screen load | 14 / 14 passed |
 | Headless JavaFX interaction (clicks + database rows) | 95 / 95 passed |

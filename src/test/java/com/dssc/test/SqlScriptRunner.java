@@ -15,7 +15,9 @@ import java.util.List;
  *
  * The project ships .sql files for MySQL Workbench, so the test needs to apply
  * them without an external CLI. Statements are split on semicolons outside
- * quotes and comments are skipped.
+ * quotes. Regular comments are skipped, but MySQL's executable versioned
+ * comments are kept, because mysqldump writes view definitions and session
+ * settings inside them.
  */
 public final class SqlScriptRunner {
 
@@ -24,7 +26,7 @@ public final class SqlScriptRunner {
 
     public static void run(Connection connection, Path file) throws IOException, SQLException {
         String script = Files.readString(file, StandardCharsets.UTF_8);
-        List<String> statements = split(script);
+        List<String> statements = split(script, file);
         try (Statement statement = connection.createStatement()) {
             for (String sql : statements) {
                 if (!sql.isBlank()) {
@@ -47,7 +49,7 @@ public final class SqlScriptRunner {
         }
     }
 
-    private static List<String> split(String script) {
+    private static List<String> split(String script, Path file) throws SQLException {
         List<String> statements = new ArrayList<>();
         StringBuilder current = new StringBuilder();
         boolean inSingle = false;
@@ -82,6 +84,25 @@ public final class SqlScriptRunner {
                 }
                 if (c == '#') {
                     inLineComment = true;
+                    continue;
+                }
+                if (c == '/' && next == '*'
+                        && index + 2 < script.length()
+                        && script.charAt(index + 2) == '!') {
+                    // Executable comment: keep the SQL after the version digits.
+                    int end = script.indexOf("*/", index + 3);
+                    if (end < 0) {
+                        throw new SQLException("Unterminated versioned comment in "
+                                + file.getFileName());
+                    }
+                    String inner = script.substring(index + 3, end);
+                    int firstSql = 0;
+                    while (firstSql < inner.length()
+                            && Character.isDigit(inner.charAt(firstSql))) {
+                        firstSql++;
+                    }
+                    current.append(inner.substring(firstSql));
+                    index = end + 1;
                     continue;
                 }
                 if (c == '/' && next == '*') {
