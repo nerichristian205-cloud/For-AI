@@ -137,8 +137,11 @@ CREATE TABLE IF NOT EXISTS equipment (
 
 -- ---------------------------------------------------------------------------
 -- Reservation header: only fields shared by both workflows.
--- reservation_type is a discriminator; exactly one child row must exist
--- (enforced by the DAO transaction and by fk_reservation_type below).
+-- reservation_type is a discriminator; exactly one matching child row must
+-- exist. The database only checks that reservation_type is 'Classroom' or
+-- 'Equipment'. The one-child rule is enforced by the DAO transaction, which
+-- inserts the header and its child row together; there is no
+-- fk_reservation_type constraint.
 -- ---------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS reservation (
     reservation_id   INT          NOT NULL AUTO_INCREMENT,

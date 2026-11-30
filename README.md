@@ -87,7 +87,10 @@ Normalized structure:
 
 * `reservation` — `reservation_id`, `reservation_code`, `user_id`,
   `reservation_type` (`Classroom`/`Equipment`), `purpose`, `status`,
-  `admin_remarks`, timestamps, `reviewed_by`, `reviewed_at`.
+  `admin_remarks`, timestamps, `reviewed_by`, `reviewed_at`. The matching
+  child row is inserted in the same DAO transaction. Exactly one child is an
+  application rule, not a database constraint: there is no
+  `fk_reservation_type`.
 * `classroom_reservation` — 1:1 child (`reservation_id` is PK+FK) with
   `classroom_id`, `reservation_date`, `start_time`, `end_time`.
 * `equipment_reservation` — 1:1 child with `borrow_date`, `borrow_time`,
