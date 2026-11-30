@@ -14,6 +14,7 @@ import com.dssc.service.ImageStorageService;
 import com.dssc.service.impl.AdminCatalogServiceImpl;
 import com.dssc.service.impl.ImageStorageServiceImpl;
 import com.dssc.util.DisplayFormat;
+import com.dssc.util.ImageFilePicker;
 
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
@@ -34,7 +35,6 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.stage.FileChooser;
 
 import java.io.File;
 
@@ -76,6 +76,8 @@ public class AdminEquipmentController implements AdminRefreshable {
     private Equipment editing;
     private File pendingImage;
     private boolean removeExistingImage;
+    private ImageFilePicker imageFilePicker =
+            ImageFilePicker.fileChooser("Select Equipment Image");
 
     public AdminEquipmentController() {
         ClassroomDAO classroomDAO = new ClassroomDAOImpl();
@@ -329,16 +331,15 @@ public class AdminEquipmentController implements AdminRefreshable {
         resetForm();
     }
 
+    /** Lets tests supply an image without opening the native file chooser. */
+    public void setImageFilePicker(ImageFilePicker imageFilePicker) {
+        this.imageFilePicker = imageFilePicker;
+    }
+
     @FXML
     private void handleUploadImage() {
-        FileChooser chooser = new FileChooser();
-        chooser.setTitle("Select Equipment Image");
-        chooser.getExtensionFilters().addAll(
-                new FileChooser.ExtensionFilter("Image files",
-                        "*.png", "*.jpg", "*.jpeg", "*.bmp", "*.gif", "*.webp", "*.tif", "*.tiff"),
-                new FileChooser.ExtensionFilter("All files", "*.*"));
-
-        File selected = chooser.showOpenDialog(null);
+        File selected = imageFilePicker.pick(
+                nameField.getScene() == null ? null : nameField.getScene().getWindow());
         if (selected == null) {
             return;
         }

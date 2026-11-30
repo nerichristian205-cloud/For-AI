@@ -179,6 +179,15 @@ Additional suites:
   checks, seeded admin sign-in.
 * `UiSmokeTest` — starts the JavaFX toolkit headlessly (Monocle) and loads all
   14 main screens with their controllers, CSS and database calls.
+* `UiInteractionTest` — drives the real controls headlessly (Monocle), pressing
+  the same buttons a user presses and confirming the rows afterwards. Covers:
+  creating a classroom and an equipment item with an image upload, a student
+  submitting a classroom-only and an equipment-only request, and an admin
+  approving one request and rejecting the other with remarks. Modal alerts are
+  answered by the test.
+
+`UiInteractionTest` and `FreshInstallTest` rebuild the `dssc_reservation_db`
+ database, so never point them at a database you want to keep.
 
 Run (Linux example, MySQL on port 3307):
 
@@ -197,7 +206,16 @@ Headless UI run (Monocle is a test-only jar, not an application dependency):
 java -Dglass.platform=Monocle -Dmonocle.platform=Headless -Dprism.order=sw -Djava.awt.headless=true \
      -cp "out:out-test:libs/*:<javafx-sdk>/lib/*:src/main/resources" \
      com.dssc.test.UiSmokeLauncher
+
+java -Ddssc.images.dir=/tmp/dssc-ui-images \
+     -Dglass.platform=Monocle -Dmonocle.platform=Headless -Dprism.order=sw -Djava.awt.headless=true \
+     -cp "out:out-test:libs/*:<javafx-sdk>/lib/*:src/main/resources" \
+     com.dssc.test.UiInteractionLauncher .
 ```
+
+`UiInteractionTest` opens real `Alert` dialogs, so the machine must have working
+JavaFX font libraries. Desktop Linux provides them; a minimal container needs
+FreeType, fontconfig, Pango and a font installed.
 
 Latest local results (MySQL 8.0.45, JDK 21.0.13, JavaFX 21.0.13):
 
@@ -206,15 +224,17 @@ Latest local results (MySQL 8.0.45, JDK 21.0.13, JavaFX 21.0.13):
 | Fresh install | 20 / 20 passed |
 | Migration + database/application integration | 85 / 85 passed |
 | Headless JavaFX screen load | 14 / 14 passed |
+| Headless JavaFX interaction (clicks + database rows) | 58 / 58 passed |
 
 ---
 
 ## 7. Known limitations
 
 * All 14 main screens were instantiated headlessly (controllers, FXML, CSS,
-  database calls), but the rendered pixels were not visually compared against
-  the screenshots and no button was clicked through, because this environment
-  has no display. Open the app in IntelliJ for a visual pass.
+  database calls), and the key flows were clicked through by
+  `UiInteractionTest`, but the rendered pixels were not visually compared
+  against the screenshots because this environment has no display. Open the app
+  in IntelliJ for a visual pass.
 * HEIC/AVIF/SVG decoding is not integrated (see section 5).
 * The packaged legacy SQL dump has masked password literals; the real account
   passwords remain only in the live database and are upgraded to hashes on
