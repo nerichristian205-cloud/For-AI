@@ -87,7 +87,7 @@ CREATE TABLE `classroom` (
 
 LOCK TABLES `classroom` WRITE;
 /*!40000 ALTER TABLE `classroom` DISABLE KEYS */;
-INSERT INTO `classroom` VALUES (1,'CR-204','Lecture Room 204',3,2,40,'Lecture room for classroom discussions and academic activities.',NULL,'Active','2026-11-30 10:11:06','2026-11-30 10:11:06'),(2,'CR-110','Modular Room 110',2,1,30,'Modular classroom for flexible learning activities.',NULL,'Active','2026-11-30 10:11:06','2026-11-30 10:11:06'),(3,'CR-LAB1','Computer Laboratory 1',1,3,35,'Computer laboratory for computer-based learning.',NULL,'Active','2026-11-30 10:11:06','2026-11-30 10:11:06'),(4,'CR-305','Lecture Room 305',3,2,45,'Lecture room for academic instruction.',NULL,'Active','2026-11-30 10:11:06','2026-11-30 10:11:06'),(5,'CR-118','Modular Room 118',2,1,30,'Modular classroom for flexible classroom activities.',NULL,'Active','2026-11-30 10:11:06','2026-11-30 10:11:06'),(6,'CR-AVR','Audio Visual Room',5,2,60,'Room equipped for audio visual presentations.',NULL,'Active','2026-11-30 10:11:06','2026-11-30 10:11:06');
+INSERT INTO `classroom` VALUES (1,'CR-204','Lecture Room 204',3,2,40,'Lecture room for classroom discussions and academic activities.',NULL,'Active','2026-11-30 11:39:15','2026-11-30 11:39:15'),(2,'CR-110','Modular Room 110',2,1,30,'Modular classroom for flexible learning activities.',NULL,'Active','2026-11-30 11:39:15','2026-11-30 11:39:15'),(3,'CR-LAB1','Computer Laboratory 1',1,3,35,'Computer laboratory for computer-based learning.',NULL,'Active','2026-11-30 11:39:15','2026-11-30 11:39:15'),(4,'CR-305','Lecture Room 305',3,2,45,'Lecture room for academic instruction.',NULL,'Active','2026-11-30 11:39:15','2026-11-30 11:39:15'),(5,'CR-118','Modular Room 118',2,1,30,'Modular classroom for flexible classroom activities.',NULL,'Active','2026-11-30 11:39:15','2026-11-30 11:39:15'),(6,'CR-AVR','Audio Visual Room',5,2,60,'Room equipped for audio visual presentations.',NULL,'Active','2026-11-30 11:39:15','2026-11-30 11:39:15');
 /*!40000 ALTER TABLE `classroom` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -180,7 +180,7 @@ CREATE TABLE `equipment` (
 
 LOCK TABLES `equipment` WRITE;
 /*!40000 ALTER TABLE `equipment` DISABLE KEYS */;
-INSERT INTO `equipment` VALUES (1,'EQ-001','Projector',3,'HD 3600 lumens, HDMI/VGA',NULL,8,'Active','2026-11-30 10:11:06','2026-11-30 10:11:06'),(2,'EQ-002','Laptop',1,'Core i5, 8GB RAM',NULL,12,'Active','2026-11-30 10:11:06','2026-11-30 10:11:06'),(3,'EQ-003','Speaker',2,'Portable Bluetooth speaker',NULL,6,'Active','2026-11-30 10:11:06','2026-11-30 10:11:06'),(4,'EQ-004','Microphone',2,'Wireless handheld microphone',NULL,10,'Active','2026-11-30 10:11:06','2026-11-30 10:11:06'),(5,'EQ-005','TV Monitor',3,'55-inch 4K display',NULL,4,'Active','2026-11-30 10:11:06','2026-11-30 10:11:06'),(6,'EQ-006','Document Camera',3,'Visual presenter, 1080p',NULL,3,'Active','2026-11-30 10:11:06','2026-11-30 10:11:06');
+INSERT INTO `equipment` VALUES (1,'EQ-001','Projector',3,'HD 3600 lumens, HDMI/VGA',NULL,8,'Active','2026-11-30 11:39:15','2026-11-30 11:39:15'),(2,'EQ-002','Laptop',1,'Core i5, 8GB RAM',NULL,12,'Active','2026-11-30 11:39:15','2026-11-30 11:39:15'),(3,'EQ-003','Speaker',2,'Portable Bluetooth speaker',NULL,6,'Active','2026-11-30 11:39:15','2026-11-30 11:39:15'),(4,'EQ-004','Microphone',2,'Wireless handheld microphone',NULL,10,'Active','2026-11-30 11:39:15','2026-11-30 11:39:15'),(5,'EQ-005','TV Monitor',3,'55-inch 4K display',NULL,4,'Active','2026-11-30 11:39:15','2026-11-30 11:39:15'),(6,'EQ-006','Document Camera',3,'Visual presenter, 1080p',NULL,3,'Active','2026-11-30 11:39:15','2026-11-30 11:39:15');
 /*!40000 ALTER TABLE `equipment` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -368,7 +368,7 @@ CREATE TABLE `user` (
 
 LOCK TABLES `user` WRITE;
 /*!40000 ALTER TABLE `user` DISABLE KEYS */;
-INSERT INTO `user` VALUES (1,'DSSC Administrator','ADMIN-001','admin@dssc.edu.ph','pbkdf2$120000$8sC2qKkt1lJrV4j/elrFvw==$iwojmgWatA5Z44+QA6YXu/QSiEdrUxhz7WS/MgzYd3c=',3,'Active','2026-11-30 10:11:06','2026-11-30 10:11:06');
+INSERT INTO `user` VALUES (1,'DSSC Administrator','ADMIN-001','admin@dssc.edu.ph','pbkdf2$120000$8sC2qKkt1lJrV4j/elrFvw==$iwojmgWatA5Z44+QA6YXu/QSiEdrUxhz7WS/MgzYd3c=',3,'Active','2026-11-30 11:39:15','2026-11-30 11:39:15');
 /*!40000 ALTER TABLE `user` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -442,4 +442,4 @@ USE `dssc_reservation_db`;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
 
--- Dump completed on 2026-11-30 10:11:07
+-- Dump completed on 2026-11-30 11:39:15
