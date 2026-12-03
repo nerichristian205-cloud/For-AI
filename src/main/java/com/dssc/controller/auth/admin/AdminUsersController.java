@@ -7,15 +7,14 @@ import com.dssc.model.User;
 import com.dssc.service.AdminUserService;
 import com.dssc.service.impl.AdminUserServiceImpl;
 import com.dssc.util.DisplayFormat;
+import com.dssc.util.ModalOverlay;
 import com.dssc.util.SessionManager;
 
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
@@ -176,24 +175,52 @@ public class AdminUsersController implements AdminRefreshable {
         boolean active = "Active".equalsIgnoreCase(user.getStatus());
         String targetStatus = active ? "Inactive" : "Active";
 
-        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
-                (active ? "Deactivate " : "Activate ") + user.getFullName() + "'s account?",
-                ButtonType.CANCEL, ButtonType.OK);
-        confirm.setTitle("Account Status");
-        confirm.setHeaderText(null);
-        if (confirm.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+        // Modern confirmation card replaces the old system prompt.
+        if (!confirmStatusChange(user, active)) {
             return;
         }
 
         OperationResult result = userService.setAccountStatus(user.getUserId(), targetStatus);
         if (result.isSuccess()) {
             refreshData();
-            Alert info = new Alert(Alert.AlertType.INFORMATION, result.getMessage(), ButtonType.OK);
-            info.setTitle("Manage Users");
-            info.setHeaderText(null);
-            info.showAndWait();
+            showStatusUpdated(user, targetStatus);
         } else {
             messageLabel.setText(result.getMessage());
+        }
+    }
+
+    // MODERN ACCOUNT STATUS CONFIRMATION DIALOG
+    private boolean confirmStatusChange(User user, boolean active) {
+
+        try {
+            AccountStatusDialogController dialog = ModalOverlay.show(
+                    "/com.dssc/view/auth/dialog/account-status.fxml",
+                    userTable,
+                    controller -> controller.setAccount(user.getFullName(), active)
+            );
+
+            return dialog.isConfirmed();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            messageLabel.setText("Unable to open the account status confirmation.");
+            return false;
+        }
+    }
+
+    // MODERN ACCOUNT STATUS SUCCESS DIALOG
+    private void showStatusUpdated(User user, String status) {
+
+        try {
+            ModalOverlay.<AccountStatusSuccessDialogController>show(
+                    "/com.dssc/view/auth/dialog/account-status-success.fxml",
+                    userTable,
+                    controller -> controller.setResult(user.getFullName(), status)
+            );
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            messageLabel.setText(user.getFullName() + "'s account is now " + status + ".");
         }
     }
 }

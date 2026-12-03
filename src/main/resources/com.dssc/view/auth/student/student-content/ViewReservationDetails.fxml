@@ -231,6 +231,25 @@
                             </VBox.margin>
                         </Label>
 
+                        <!-- REMARKS -->
+                        <Label text="Remarks"
+                               styleClass="dlg-key">
+
+                            <VBox.margin>
+                                <Insets top="14.0"/>
+                            </VBox.margin>
+                        </Label>
+
+                        <Label fx:id="lblRemarks"
+                               maxWidth="520.0"
+                               wrapText="true"
+                               styleClass="dlg-remarks-value">
+
+                            <VBox.margin>
+                                <Insets top="6.0"/>
+                            </VBox.margin>
+                        </Label>
+
                     </VBox>
 
                     <!-- CLOSE BUTTON -->

@@ -70,7 +70,7 @@
     -fx-min-height: 17; -fx-pref-height: 17; -fx-max-height: 17;
 }
 .nav-button-active, .nav-button-active:hover {
-    -fx-background-color: #1B3F6B;
+    -fx-background-color: #1D4C86;
     -fx-border-color: transparent transparent transparent #1677FF;
     -fx-text-fill: white;
     -fx-font-weight: bold;
@@ -108,8 +108,15 @@
 .user-chip {
     -fx-background-color: #F2F6FC;
     -fx-background-radius: 20;
-    -fx-padding: 4 14 4 4;
+    -fx-padding: 4 18 4 4;
     -fx-min-height: 38;
+}
+
+/* Dot between the account name and its role in the top bar. */
+.user-chip-separator {
+    -fx-text-fill: #A9B8CB;
+    -fx-font-size: 9px;
+    -fx-padding: 0 2 0 2;
 }
 .user-avatar {
     -fx-background-color: #17365D;
@@ -624,4 +631,175 @@
 .reservations-table .table-cell.col-status .badge {
     -fx-padding: 4 10 4 10;
     -fx-font-size: 11px;
+}
+
+/* ==========================================================
+   MODERN DATE PICKER
+   Same calendar as the student Make Reservation screen: white
+   rounded popup, blue month arrows, circular day cells, solid
+   blue selected day. Kept in sync with
+   /com.dssc/css/student/make-reservation-content.css.
+   ========================================================== */
+
+/* DatePicker control */
+
+.date-picker {
+    -fx-background-color: #FFFFFF;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12;
+    -fx-border-color: #CBD6E4;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 12;
+    -fx-padding: 0;
+    -fx-min-height: 42;
+    -fx-pref-height: 42;
+}
+
+.date-picker:hover {
+    -fx-border-color: #A9C8F5;
+}
+
+.date-picker:focused {
+    -fx-border-color: #1677FF;
+}
+
+/* Date text field */
+
+.date-picker > .text-field {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 12 0 0 12;
+    -fx-border-color: transparent;
+    -fx-border-width: 0;
+    -fx-padding: 0 0 0 12;
+    -fx-font-size: 13px;
+    -fx-text-fill: #0F2A47;
+    -fx-prompt-text-fill: #8DA2B9;
+}
+
+.date-picker > .text-field:focused {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+
+/* Calendar icon button */
+
+.date-picker > .arrow-button {
+    -fx-background-color: transparent;
+    -fx-background-insets: 0;
+    -fx-background-radius: 0 12 12 0;
+    -fx-padding: 0 12 0 8;
+    -fx-cursor: hand;
+}
+
+.date-picker > .arrow-button:hover {
+    -fx-background-color: #EEF5FF;
+}
+
+.date-picker > .arrow-button > .arrow {
+    -fx-background-color: #647C96;
+}
+
+.date-picker:hover > .arrow-button > .arrow {
+    -fx-background-color: #1677FF;
+}
+
+/* ---------------- Calendar popup ---------------- */
+
+.date-picker-popup {
+    -fx-background-color: #FFFFFF;
+    -fx-background-insets: 0;
+    -fx-background-radius: 14;
+    -fx-border-color: #DCE5EF;
+    -fx-border-width: 1;
+    -fx-border-radius: 14;
+    -fx-padding: 8;
+    -fx-effect: dropshadow(gaussian, rgba(15, 42, 71, 0.12), 18, 0.15, 0, 5);
+}
+
+.date-picker-popup > .month-year-pane {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10 10 0 0;
+    -fx-padding: 10 8 12 8;
+}
+
+.date-picker-popup > .month-year-pane > .label {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #0F2A47;
+}
+
+.date-picker-popup > .month-year-pane > .spinner > .button {
+    -fx-background-color: #F3F7FC;
+    -fx-background-radius: 8;
+    -fx-padding: 7;
+    -fx-cursor: hand;
+}
+
+.date-picker-popup > .month-year-pane > .spinner > .button:hover {
+    -fx-background-color: #EEF5FF;
+}
+
+.date-picker-popup > .month-year-pane > .spinner > .button > .left-arrow,
+.date-picker-popup > .month-year-pane > .spinner > .button > .right-arrow {
+    -fx-background-color: #1677FF;
+}
+
+.date-picker-popup .day-name-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #8DA2B9;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 8 0;
+}
+
+.date-picker-popup .calendar-grid {
+    -fx-background-color: #FFFFFF;
+}
+
+.date-picker-popup .day-cell {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 18;
+    -fx-border-color: transparent;
+    -fx-border-radius: 18;
+    -fx-padding: 0;
+    -fx-pref-width: 36;
+    -fx-pref-height: 36;
+    -fx-font-size: 12px;
+    -fx-text-fill: #0F2A47;
+    -fx-cursor: hand;
+}
+
+.date-picker-popup .day-cell:hover {
+    -fx-background-color: #EEF5FF;
+    -fx-text-fill: #1677FF;
+}
+
+.date-picker-popup .day-cell:selected {
+    -fx-background-color: #1677FF;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+}
+
+.date-picker-popup .day-cell:today {
+    -fx-border-color: #1677FF;
+    -fx-border-width: 1;
+    -fx-border-radius: 18;
+}
+
+.date-picker-popup .day-cell:today:selected {
+    -fx-background-color: #1677FF;
+    -fx-border-color: #1677FF;
+    -fx-text-fill: #FFFFFF;
+}
+
+.date-picker-popup .day-cell:disabled {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #C5D0DD;
+    -fx-opacity: 0.65;
+    -fx-cursor: default;
+}
+
+.date-picker-popup .day-cell:outside {
+    -fx-text-fill: #C5D0DD;
 }

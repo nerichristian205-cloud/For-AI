@@ -15,11 +15,13 @@ import com.dssc.service.impl.AdminCatalogServiceImpl;
 import com.dssc.service.impl.ImageStorageServiceImpl;
 import com.dssc.util.DisplayFormat;
 import com.dssc.util.ImageFilePicker;
+import com.dssc.util.ModalOverlay;
 
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -384,23 +386,39 @@ public class AdminClassroomController implements AdminRefreshable {
             return;
         }
 
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
-                "Delete " + classroom.getClassroomName() + "? This cannot be undone.",
-                ButtonType.CANCEL, ButtonType.OK);
-        alert.setTitle("Delete Classroom");
-        alert.setHeaderText(null);
-        alert.showAndWait().ifPresent(choice -> {
-            if (choice == ButtonType.OK) {
-                OperationResult result = catalogService.deleteClassroom(classroom.getClassroomId());
-                if (result.isSuccess()) {
-                    refreshData();
-                    resetForm();
-                    showInfo(result.getMessage());
-                } else {
-                    messageLabel.setText(result.getMessage());
-                }
-            }
-        });
+        if (!showDeleteDialog("Classroom", classroom.getClassroomName())) {
+            return;
+        }
+
+        OperationResult result = catalogService.deleteClassroom(classroom.getClassroomId());
+
+        if (result.isSuccess()) {
+            refreshData();
+            resetForm();
+            showInfo(result.getMessage());
+        } else {
+            messageLabel.setText(result.getMessage());
+        }
+    }
+
+    /** Modern delete confirmation card; falls back to the status label. */
+    private boolean showDeleteDialog(String recordType, String recordName) {
+
+        try {
+            DeleteConfirmDialogController dialog = ModalOverlay.show(
+                    "/com.dssc/view/auth/dialog/delete-confirm.fxml",
+                    messageLabel,
+                    controller -> controller.setTarget(recordType, recordName)
+            );
+
+            return dialog.isConfirmed();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            messageLabel.setText(
+                    "The delete confirmation could not be opened. Please try again.");
+            return false;
+        }
     }
 
     /** Read-only details dialog: one image plus the record's fields. */
@@ -408,29 +426,38 @@ public class AdminClassroomController implements AdminRefreshable {
         if (classroom == null) {
             return;
         }
-        ImageView preview = new ImageView();
         Image image = catalogService.loadImage(classroom.getImagePath());
-        preview.setImage(image != null ? image : catalogService.getPlaceholder());
-        preview.setFitWidth(260);
-        preview.setFitHeight(170);
-        preview.setPreserveRatio(true); // complete image, never cropped
-        preview.setSmooth(true);
+        if (image == null) {
+            image = catalogService.getPlaceholder();
+        }
+        Image recordImage = image;
 
-        Label details = new Label(
-                classroom.getClassroomName() + " (" + classroom.getClassroomCode() + ")\n"
-                        + "Category: " + classroom.getCategoryName() + "\n"
-                        + "Building: " + classroom.getBuildingName() + "\n"
-                        + "Capacity: " + classroom.getCapacity() + "\n"
-                        + "Status: " + classroom.getStatus() + "\n\n"
-                        + (classroom.getDescription() == null ? "" : classroom.getDescription()));
-        details.setWrapText(true);
-
-        VBox content = new VBox(12, preview, details);
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Classroom Details");
-        alert.setHeaderText(null);
-        alert.getDialogPane().setContent(content);
-        alert.showAndWait();
+        try {
+            ModalOverlay.<RecordDetailsDialogController>show(
+                    "/com.dssc/view/auth/dialog/record-details.fxml",
+                    classroomTable,
+                    controller -> controller.setDetails(
+                            "Classroom Details",
+                            classroom.getClassroomName()
+                                    + " (" + classroom.getClassroomCode() + ")",
+                            recordImage,
+                            List.of(),
+                            List.of(
+                                    new RecordDetailsDialogController.Field(
+                                            "Category", classroom.getCategoryName()),
+                                    new RecordDetailsDialogController.Field(
+                                            "Building", classroom.getBuildingName()),
+                                    new RecordDetailsDialogController.Field(
+                                            "Capacity", String.valueOf(classroom.getCapacity()))
+                            ),
+                            classroom.getStatus(),
+                            classroom.getDescription()
+                    )
+            );
+        } catch (Exception e) {
+            e.printStackTrace();
+            messageLabel.setText("Unable to open the classroom details.");
+        }
     }
 
     private void showInfo(String message) {

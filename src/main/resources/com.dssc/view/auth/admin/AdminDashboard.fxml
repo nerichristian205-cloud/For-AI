@@ -96,7 +96,10 @@
                         <children>
                             <Label fx:id="pageTitleLabel" styleClass="page-title" text="Admin Dashboard"/>
                             <Region HBox.hgrow="ALWAYS" minWidth="12.0"/>
-                            <HBox alignment="CENTER_LEFT" maxWidth="240.0" spacing="10.0"
+                            <!-- Account chip sizes itself to the signed-in name; the
+                                 name and role labels are never truncated while there is
+                                 room, and the chip shrinks gracefully on narrow windows. -->
+                            <HBox alignment="CENTER_LEFT" maxWidth="-Infinity" spacing="10.0"
                                   styleClass="user-chip">
                                 <children>
                                     <StackPane styleClass="user-avatar">
@@ -105,9 +108,10 @@
                                                    text="A"/>
                                         </children>
                                     </StackPane>
-                                    <Label fx:id="userInfoLabel" minWidth="0.0" maxWidth="110.0"
+                                    <Label fx:id="userInfoLabel" minWidth="0.0"
                                            styleClass="user-info-text" text="Administrator"/>
-                                    <Label fx:id="roleLabel" minWidth="0.0" maxWidth="70.0"
+                                    <Label styleClass="user-chip-separator" text="▪"/>
+                                    <Label fx:id="roleLabel" minWidth="0.0"
                                            styleClass="user-role-text" text="Admin"/>
                                 </children>
                             </HBox>

@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  Modern record details card, shared by the admin Equipment and Classroom
+  screens (replaces the old system Alert "View" popup).
+
+  fx:controller -> com.dssc.controller.auth.admin.RecordDetailsDialogController
+  The controller fills the heading, image, stat cards, info rows and status
+  badge through setDetails(...), so the same card serves both record types.
+
+  The dialog is a transparent modal stage sized to the owner window, so it
+  covers the whole screen and its card stays centred at any window size.
+-->
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.shape.SVGPath?>
+
+<StackPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.dssc.controller.auth.admin.RecordDetailsDialogController"
+           styleClass="record-details-overlay"
+           stylesheets="@../../../css/dialog/record-details.css">
+
+    <children>
+
+        <!-- CARD -->
+        <StackPane maxHeight="-Infinity"
+                   maxWidth="600.0"
+                   styleClass="record-details-card-container"
+                   StackPane.alignment="CENTER">
+
+            <children>
+
+                <VBox maxHeight="-Infinity"
+                      maxWidth="600.0"
+                      styleClass="record-details-card">
+
+                    <children>
+
+                        <!-- HEADER -->
+                        <HBox alignment="CENTER_LEFT" styleClass="record-details-header">
+                            <children>
+                                <Label fx:id="dialogTitleLabel"
+                                       text="Equipment Details"
+                                       maxWidth="Infinity"
+                                       styleClass="record-details-title"
+                                       HBox.hgrow="ALWAYS"/>
+                            </children>
+                        </HBox>
+
+                        <!-- IMAGE -->
+                        <StackPane fx:id="imageBox"
+                                   styleClass="record-details-hero">
+                            <children>
+                                <ImageView fx:id="previewImage"
+                                           fitWidth="240.0"
+                                           fitHeight="110.0"
+                                           preserveRatio="true"
+                                           smooth="true"/>
+                            </children>
+                        </StackPane>
+
+                        <!-- NAME (CODE) -->
+                        <Label fx:id="headingLabel"
+                               text="Laptop (EQ-002)"
+                               wrapText="true"
+                               styleClass="record-details-heading">
+                            <VBox.margin>
+                                <Insets top="18.0"/>
+                            </VBox.margin>
+                        </Label>
+
+                        <!-- QUANTITY CARDS (hidden when the record has none) -->
+                        <HBox fx:id="statsBox"
+                              spacing="10.0"
+                              styleClass="record-details-stats">
+                            <VBox.margin>
+                                <Insets top="14.0"/>
+                            </VBox.margin>
+                        </HBox>
+
+                        <!-- CATEGORY / BUILDING / CAPACITY / STATUS / DESCRIPTION -->
+                        <VBox fx:id="fieldsBox"
+                              spacing="8.0"
+                              styleClass="record-details-fields">
+                            <VBox.margin>
+                                <Insets top="14.0"/>
+                            </VBox.margin>
+                        </VBox>
+
+                        <!-- FOOTER -->
+                        <HBox alignment="CENTER_RIGHT" styleClass="record-details-footer">
+                            <children>
+                                <Button text="OK"
+                                        mnemonicParsing="false"
+                                        defaultButton="true"
+                                        minWidth="104.0"
+                                        prefWidth="104.0"
+                                        styleClass="record-details-ok-button"
+                                        onAction="#handleClose"/>
+                            </children>
+                        </HBox>
+
+                    </children>
+                </VBox>
+
+                <!-- CLOSE -->
+                <Button focusTraversable="false"
+                        minWidth="30.0"
+                        minHeight="30.0"
+                        prefWidth="30.0"
+                        prefHeight="30.0"
+                        maxWidth="30.0"
+                        maxHeight="30.0"
+                        styleClass="record-details-close-button"
+                        onAction="#handleClose"
+                        StackPane.alignment="TOP_RIGHT">
+                    <graphic>
+                        <SVGPath content="M0,0 L11,11 M11,0 L0,11"
+                                 fill="TRANSPARENT"
+                                 strokeLineCap="ROUND"
+                                 strokeWidth="1.8"
+                                 styleClass="record-details-close-icon"/>
+                    </graphic>
+                    <StackPane.margin>
+                        <Insets top="16.0" right="16.0"/>
+                    </StackPane.margin>
+                </Button>
+
+            </children>
+        </StackPane>
+
+    </children>
+</StackPane>

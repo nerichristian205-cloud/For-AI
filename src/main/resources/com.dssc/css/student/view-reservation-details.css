@@ -121,6 +121,13 @@
     -fx-line-spacing: 4;
 }
 
+.dlg-remarks-value {
+    -fx-text-fill: #112A46;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-line-spacing: 4;
+}
+
 /* =========================================================
    DIVIDER
    ========================================================= */

@@ -13,6 +13,7 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.StackPane;
+import javafx.application.Platform;
 import javafx.stage.Stage;
 
 /**
@@ -146,6 +147,13 @@ public class AdminDashboardController {
             pageTitleLabel.setText(title);
             setActiveButton(button);
 
+            // A screen switch must never drop a maximized window.
+            Platform.runLater(() -> {
+                if (contentArea.getScene() != null) {
+                    WindowDragHelper.restoreState((Stage) contentArea.getScene().getWindow());
+                }
+            });
+
         } catch (Exception exception) {
             System.err.println("Unable to open admin screen " + fileName + ": " + exception.getMessage());
             exception.printStackTrace();
@@ -215,7 +223,7 @@ public class AdminDashboardController {
     private void handleFullscreen(ActionEvent event) {
         Stage stage = getStage(event);
         if (stage != null) {
-            stage.setMaximized(!stage.isMaximized());
+            WindowDragHelper.toggleMaximize(stage);
         }
     }
 

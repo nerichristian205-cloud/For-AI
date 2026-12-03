@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  Rejection success dialog (visual style reference: modern reject result modal).
+  Shown after "Yes, Reject" succeeds on Reservation Management; replaces the old
+  system Alert ("Reservation rejected successfully.") with a themed card over a
+  dimmed, blurred screen.
+  fx:controller -> com.dssc.controller.auth.admin.RejectSuccessDialogController
+  The dialog is a transparent modal stage sized to the owner window, so it
+  covers the whole screen and its card stays centred at any window size.
+-->
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.dssc.controller.auth.admin.RejectSuccessDialogController"
+           styleClass="reject-success-overlay"
+           stylesheets="@../../../css/dialog/reject-success.css">
+
+    <children>
+
+        <!-- CARD -->
+        <StackPane maxHeight="-Infinity"
+                   maxWidth="470.0"
+                   prefWidth="470.0"
+                   styleClass="reject-success-card-container"
+                   StackPane.alignment="CENTER">
+
+            <VBox alignment="TOP_CENTER"
+                  maxHeight="-Infinity"
+                  maxWidth="470.0"
+                  prefWidth="470.0"
+                  styleClass="reject-success-card">
+
+                <!-- RESULT ICON -->
+                <StackPane styleClass="reject-success-halo">
+
+                    <children>
+                        <StackPane styleClass="reject-success-icon">
+                            <children>
+                                <Label text="✕"
+                                       styleClass="reject-success-cross"/>
+                            </children>
+                        </StackPane>
+                    </children>
+
+                    <VBox.margin>
+                        <Insets bottom="26.0"/>
+                    </VBox.margin>
+                </StackPane>
+
+                <!-- TITLE -->
+                <Label text="Rejected Successfully"
+                       wrapText="true"
+                       maxWidth="Infinity"
+                       styleClass="reject-success-title"/>
+
+                <!-- MESSAGE -->
+                <Label fx:id="messageLabel"
+                       text="The reservation has been rejected."
+                       wrapText="true"
+                       maxWidth="Infinity"
+                       styleClass="reject-success-message">
+                    <VBox.margin>
+                        <Insets top="10.0"/>
+                    </VBox.margin>
+                </Label>
+
+                <!-- ACTION -->
+                <Button text="OK"
+                        maxWidth="Infinity"
+                        styleClass="reject-success-ok-button"
+                        onAction="#handleOk">
+                    <VBox.margin>
+                        <Insets top="34.0"/>
+                    </VBox.margin>
+                </Button>
+
+            </VBox>
+        </StackPane>
+
+    </children>
+</StackPane>

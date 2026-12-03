@@ -379,9 +379,17 @@ public class AdminReservationController implements AdminRefreshable {
             return;
         }
 
+        String reservationCode = selected.getReservationCode();
+
         OperationResult result = reservationService.reject(
                 selected.getReservationId(), admin.getUserId(), remarks.get());
-        finishAction(result);
+
+        if (result.isSuccess()) {
+            refreshData();
+            showRejectSuccess(reservationCode);
+        } else {
+            messageLabel.setText(result.getMessage());
+        }
     }
 
     @FXML
@@ -501,5 +509,20 @@ public class AdminReservationController implements AdminRefreshable {
         alert.setTitle("Reservation Management");
         alert.setHeaderText(null);
         alert.showAndWait();
+    }
+
+    /** Modern "Rejected Successfully" card; falls back to the status label. */
+    private void showRejectSuccess(String reservationCode) {
+
+        try {
+            ModalOverlay.<RejectSuccessDialogController>show(
+                    "/com.dssc/view/auth/dialog/reject-success.fxml",
+                    messageLabel,
+                    controller -> controller.setResult(reservationCode)
+            );
+        } catch (Exception e) {
+            e.printStackTrace();
+            messageLabel.setText(reservationCode + " has been rejected.");
+        }
     }
 }

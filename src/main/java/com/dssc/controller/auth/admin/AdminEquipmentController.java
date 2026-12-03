@@ -15,11 +15,13 @@ import com.dssc.service.impl.AdminCatalogServiceImpl;
 import com.dssc.service.impl.ImageStorageServiceImpl;
 import com.dssc.util.DisplayFormat;
 import com.dssc.util.ImageFilePicker;
+import com.dssc.util.ModalOverlay;
 
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
@@ -37,6 +39,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
 import java.io.File;
+import java.util.List;
 
 /**
  * Admin Equipment Management.
@@ -386,61 +389,117 @@ public class AdminEquipmentController implements AdminRefreshable {
             return;
         }
 
-        Alert alert = new Alert(Alert.AlertType.CONFIRMATION,
-                "Delete " + equipment.getEquipmentName() + "? This cannot be undone.",
-                ButtonType.CANCEL, ButtonType.OK);
-        alert.setTitle("Delete Equipment");
-        alert.setHeaderText(null);
-        alert.showAndWait().ifPresent(choice -> {
-            if (choice == ButtonType.OK) {
-                OperationResult result = catalogService.deleteEquipment(equipment.getEquipmentId());
-                if (result.isSuccess()) {
-                    refreshData();
-                    resetForm();
-                    showInfo(result.getMessage());
-                } else {
-                    messageLabel.setText(result.getMessage());
-                }
-            }
-        });
+        if (!showDeleteDialog("Equipment", equipment.getEquipmentName())) {
+            return;
+        }
+
+        OperationResult result = catalogService.deleteEquipment(equipment.getEquipmentId());
+
+        if (result.isSuccess()) {
+            refreshData();
+            resetForm();
+            showInfo(result.getMessage());
+        } else {
+            messageLabel.setText(result.getMessage());
+        }
+    }
+
+    /** Modern delete confirmation card; falls back to the status label. */
+    private boolean showDeleteDialog(String recordType, String recordName) {
+
+        try {
+            DeleteConfirmDialogController dialog = ModalOverlay.show(
+                    "/com/dssc/view/auth/dialog/delete-confirm.fxml",
+                    messageLabel,
+                    controller -> controller.setTarget(recordType, recordName)
+            );
+
+            return dialog.isConfirmed();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            messageLabel.setText(
+                    "The delete confirmation could not be opened. Please try again.");
+            return false;
+        }
     }
 
     /** Read-only details dialog: one image plus stock information. */
+    /** Modern details card; falls back to the status label. */
     private void showDetails(Equipment equipment) {
+
         if (equipment == null) {
             return;
         }
-        ImageView preview = new ImageView();
+
         Image image = catalogService.loadImage(equipment.getImagePath());
-        preview.setImage(image != null ? image : catalogService.getPlaceholder());
-        preview.setFitWidth(260);
-        preview.setFitHeight(170);
-        preview.setPreserveRatio(true); // complete image, never cropped
-        preview.setSmooth(true);
+        if (image == null) {
+            image = catalogService.getPlaceholder();
+        }
+        Image recordImage = image;
 
-        Label details = new Label(
-                equipment.getEquipmentName() + " (" + equipment.getEquipmentCode() + ")\n"
-                        + "Category: " + equipment.getCategoryName() + "\n"
-                        + "Total quantity: " + equipment.getTotalQuantity() + "\n"
-                        + "Committed: " + catalogService.getCommittedQuantity(
-                                equipment.getEquipmentId()) + "\n"
-                        + "Available now: " + catalogService.getAvailableQuantity(
-                                equipment.getEquipmentId()) + "\n"
-                        + "Status: " + equipment.getStatus() + "\n\n"
-                        + (equipment.getDescription() == null ? "" : equipment.getDescription()));
-        details.setWrapText(true);
+        int total = equipment.getTotalQuantity();
+        int committed = catalogService.getCommittedQuantity(equipment.getEquipmentId());
+        int available = catalogService.getAvailableQuantity(equipment.getEquipmentId());
 
-        Alert alert = new Alert(Alert.AlertType.INFORMATION);
-        alert.setTitle("Equipment Details");
-        alert.setHeaderText(null);
-        alert.getDialogPane().setContent(new VBox(12, preview, details));
-        alert.showAndWait();
+        try {
+            ModalOverlay.<RecordDetailsDialogController>show(
+                    "/com.dssc/view/auth/dialog/record-details.fxml",
+                    equipmentTable,
+                    controller -> controller.setDetails(
+                            "Equipment Details",
+                            equipment.getEquipmentName()
+                                    + " (" + equipment.getEquipmentCode() + ")",
+                            recordImage,
+                            List.of(
+                                    new RecordDetailsDialogController.Stat(
+                                            "Total Quantity", String.valueOf(total), "navy"),
+                                    new RecordDetailsDialogController.Stat(
+                                            "Committed", String.valueOf(committed), "amber"),
+                                    new RecordDetailsDialogController.Stat(
+                                            "Available Now", String.valueOf(available), "green")
+                            ),
+                            List.of(new RecordDetailsDialogController.Field(
+                                    "Category", equipment.getCategoryName())),
+                            equipment.getStatus(),
+                            equipment.getDescription()
+                    )
+            );
+        } catch (Exception e) {
+            e.printStackTrace();
+            messageLabel.setText("Unable to open the equipment details.");
+        }
     }
 
+    /** Modern success card; falls back to the status label. */
     private void showInfo(String message) {
-        Alert alert = new Alert(Alert.AlertType.INFORMATION, message, ButtonType.OK);
-        alert.setTitle("Equipment Management");
-        alert.setHeaderText(null);
-        alert.showAndWait();
+
+        try {
+            ModalOverlay.<EquipmentSuccessDialogController>show(
+                    "/com.dssc/view/auth/dialog/equipment-success.fxml",
+                    messageLabel,
+                    controller -> controller.setResult(successTitle(message), message)
+            );
+        } catch (Exception e) {
+            e.printStackTrace();
+            messageLabel.setText(message);
+        }
+    }
+
+    /** "Equipment updated successfully." -> "Equipment Updated". */
+    private String successTitle(String message) {
+
+        String text = message == null ? "" : message.toLowerCase();
+
+        if (text.contains("deleted")) {
+            return "Equipment Deleted";
+        }
+        if (text.contains("updated")) {
+            return "Equipment Updated";
+        }
+        if (text.contains("added")) {
+            return "Equipment Added";
+        }
+        return "Equipment Saved";
     }
 }

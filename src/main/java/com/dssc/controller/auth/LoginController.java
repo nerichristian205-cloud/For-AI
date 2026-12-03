@@ -225,6 +225,7 @@ public class LoginController {
 
             stage.setScene(scene);
             stage.centerOnScreen();
+            WindowDragHelper.restoreState(stage);
         }
     }
 
@@ -283,7 +284,7 @@ public class LoginController {
         Stage stage = getStage(event);
 
         if (stage != null) {
-            stage.setMaximized(!stage.isMaximized());
+            WindowDragHelper.toggleMaximize(stage);
         }
     }
 

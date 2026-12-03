@@ -35,6 +35,7 @@ public class ViewReservationDetailsController {
     @FXML private Label lblReturnSchedule;
     @FXML private Label lblStatus;
     @FXML private Label lblPurpose;
+    @FXML private Label lblRemarks;
 
     @FXML private Button btnClose;
     @FXML private Button btnCloseIcon;
@@ -134,6 +135,10 @@ public class ViewReservationDetailsController {
 
         lblPurpose.setText(
                 safeText(reservation.getPurpose())
+        );
+
+        lblRemarks.setText(
+                safeText(reservation.getAdminRemarks())
         );
     }
 
@@ -250,6 +255,10 @@ public class ViewReservationDetailsController {
 
         if (lblPurpose != null) {
             lblPurpose.setText("-");
+        }
+
+        if (lblRemarks != null) {
+            lblRemarks.setText("-");
         }
 
         if (lblStatus != null) {

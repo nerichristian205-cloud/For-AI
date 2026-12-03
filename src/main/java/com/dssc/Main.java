@@ -29,7 +29,7 @@ public class Main extends Application {
         Button btnClose = (Button) root.lookup(".btn-close");
 
         btnMin.setOnAction(e -> stage.setIconified(true));
-        btnFull.setOnAction(e -> stage.setMaximized(!stage.isMaximized()));
+        btnFull.setOnAction(e -> WindowDragHelper.toggleMaximize(stage));
         btnClose.setOnAction(e -> stage.close());
 
 

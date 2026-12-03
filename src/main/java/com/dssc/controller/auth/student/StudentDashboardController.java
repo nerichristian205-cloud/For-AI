@@ -5,6 +5,7 @@ import com.dssc.model.Classroom;
 import com.dssc.model.Equipment;
 import com.dssc.model.reservation.ReservationFormState;
 import com.dssc.util.SessionManager;
+import com.dssc.util.WindowDragHelper;
 
 import java.io.IOException;
 import java.net.URL;
@@ -20,6 +21,7 @@ import javafx.scene.control.Label;
 import javafx.scene.effect.GaussianBlur;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
+import javafx.application.Platform;
 import javafx.stage.Stage;
 
 public class StudentDashboardController {
@@ -699,6 +701,13 @@ public class StudentDashboardController {
 
             setActiveButton(selectedButton);
 
+            // A screen switch must never drop a full-screen window.
+            Platform.runLater(() -> {
+                if (rootPane.getScene() != null) {
+                    WindowDragHelper.restoreState((Stage) rootPane.getScene().getWindow());
+                }
+            });
+
         } catch (IOException e) {
 
             System.err.println("Failed to load content: " + fxmlPath);
@@ -781,7 +790,7 @@ public class StudentDashboardController {
         Stage stage = (Stage) rootPane.getScene().getWindow();
 
         if (stage != null) {
-            stage.setFullScreen(!stage.isFullScreen());
+            WindowDragHelper.toggleFullScreen(stage);
         }
     }
 
