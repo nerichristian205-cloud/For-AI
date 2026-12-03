@@ -18,6 +18,7 @@ import com.dssc.service.ImageStorageService;
 import com.dssc.service.impl.AdminReservationServiceImpl;
 import com.dssc.service.impl.ImageStorageServiceImpl;
 import com.dssc.util.DisplayFormat;
+import com.dssc.util.ModalOverlay;
 import com.dssc.util.SessionManager;
 
 import javafx.beans.property.SimpleStringProperty;
@@ -34,12 +35,12 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TextInputDialog;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 
+import java.net.URL;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -372,17 +373,14 @@ public class AdminReservationController implements AdminRefreshable {
             return;
         }
 
-        String remarks = remarksArea.getText();
-        if (remarks == null || remarks.isBlank()) {
-            Optional<String> input = askRemarks();
-            if (input.isEmpty()) {
-                return;
-            }
-            remarks = input.get();
+        // Modern confirmation dialog replaces the old remarks prompt.
+        Optional<String> remarks = showRejectDialog(selected);
+        if (remarks.isEmpty()) {
+            return;
         }
 
         OperationResult result = reservationService.reject(
-                selected.getReservationId(), admin.getUserId(), remarks);
+                selected.getReservationId(), admin.getUserId(), remarks.get());
         finishAction(result);
     }
 
@@ -411,17 +409,74 @@ public class AdminReservationController implements AdminRefreshable {
         finishAction(result);
     }
 
-    private Optional<String> askRemarks() {
-        TextInputDialog dialog = new TextInputDialog();
-        dialog.setTitle("Add Remarks");
-        dialog.setHeaderText("Add administrative remarks");
-        dialog.setContentText("Remarks:");
-        Optional<String> value = dialog.showAndWait();
-        if (value.isEmpty() || value.get().isBlank()) {
-            messageLabel.setText("Please provide remarks explaining the rejection.");
+    // MODERN REJECT CONFIRMATION DIALOG
+    private Optional<String> showRejectDialog(Reservation reservation) {
+
+        try {
+            boolean equipment = reservation.isEquipmentReservation();
+
+            String requester = reservation.getUserName()
+                    + (reservation.getUserRole() == null
+                        ? ""
+                        : " \u00b7 " + reservation.getUserRole());
+
+            String classroom = equipment
+                    ? "No classroom"
+                    : reservation.getClassroomName();
+
+            String date = DisplayFormat.date(equipment
+                    ? reservation.getEquipmentBorrowDate()
+                    : reservation.getReservationDate());
+
+            String time = equipment
+                    ? DisplayFormat.timeRange(
+                            reservation.getEquipmentBorrowTime(),
+                            reservation.getReturnTime())
+                    : DisplayFormat.timeRange(
+                            reservation.getStartTime(),
+                            reservation.getEndTime());
+
+            RejectReservationDialogController dialog = ModalOverlay.show(
+                    "/com.dssc/view/auth/dialog/reject-reservation.fxml",
+                    messageLabel,
+                    controller -> controller.setDetails(
+                            reservation.getReservationCode(),
+                            requester,
+                            classroom,
+                            equipment ? equipmentSummary(reservation) : "",
+                            date,
+                            time
+                    )
+            );
+
+            return dialog.isConfirmed()
+                    ? Optional.of(dialog.getRemarks())
+                    : Optional.empty();
+
+        } catch (Exception e) {
+            e.printStackTrace();
             return Optional.empty();
         }
-        return value;
+    }
+
+    /** "Projector × 1, Speaker × 2" summary for the confirm dialog. */
+    private String equipmentSummary(Reservation reservation) {
+
+        List<ReservationItem> items = reservationService.getEquipmentItems(
+                reservation.getReservationId());
+
+        StringBuilder summary = new StringBuilder();
+
+        for (ReservationItem item : items) {
+            if (summary.length() > 0) {
+                summary.append(", ");
+            }
+            summary.append(item.getEquipmentName())
+                    .append(" × ")
+                    .append(item.getQuantity());
+        }
+
+        return summary.length() == 0 ? "No equipment lines" : summary.toString();
     }
 
     private boolean requireSelection() {

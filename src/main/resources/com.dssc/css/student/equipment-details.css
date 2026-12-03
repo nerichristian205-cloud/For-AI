@@ -54,14 +54,6 @@
     -fx-font-weight: bold;
 }
 
-.thumbnail-placeholder {
-    -fx-background-color: #f1f4f8;
-    -fx-background-radius: 8px;
-    -fx-border-color: #dce3ec;
-    -fx-border-radius: 8px;
-    -fx-border-style: dashed;
-}
-
 /* =========================================
    EQUIPMENT INFORMATION
    ========================================= */

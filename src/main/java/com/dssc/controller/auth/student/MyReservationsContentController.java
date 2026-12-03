@@ -8,6 +8,7 @@ import com.dssc.model.ReservationItem;
 import com.dssc.model.User;
 import com.dssc.service.ReservationCancellationService;
 import com.dssc.service.impl.ReservationCancellationServiceImpl;
+import com.dssc.util.ModalOverlay;
 import com.dssc.util.SessionManager;
 
 import javafx.fxml.FXML;
@@ -731,10 +732,7 @@ public class MyReservationsContentController {
         switch (result) {
             case CANCELLED -> {
                 loadReservationsFromDatabase();
-                showInformation(
-                        "Reservation Cancelled",
-                        "Your reservation has been cancelled successfully."
-                );
+                showCancellationSuccess();
             }
 
             case NOT_ELIGIBLE -> {
@@ -750,6 +748,26 @@ public class MyReservationsContentController {
                     "Cancellation Failed",
                     "Unable to cancel this reservation.",
                     "Please check your database connection and try again."
+            );
+        }
+    }
+
+    // MODERN CANCELLATION SUCCESS DIALOG
+    private void showCancellationSuccess() {
+
+        try {
+            ModalOverlay.show(
+                    "/com.dssc/view/auth/dialog/cancel-success.fxml",
+                    reservationsTableContainer,
+                    null
+            );
+
+        } catch (Exception e) {
+            e.printStackTrace();
+
+            showInformation(
+                    "Reservation Cancelled",
+                    "Your reservation has been cancelled successfully."
             );
         }
     }

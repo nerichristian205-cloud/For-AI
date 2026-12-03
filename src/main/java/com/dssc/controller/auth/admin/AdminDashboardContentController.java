@@ -12,14 +12,19 @@ import com.dssc.service.AdminReservationService;
 import com.dssc.service.impl.AdminReservationServiceImpl;
 import com.dssc.util.DisplayFormat;
 
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.DoubleBinding;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.Region;
 
 import java.util.Comparator;
 import java.util.List;
@@ -39,6 +44,8 @@ public class AdminDashboardContentController implements AdminRefreshable {
     @FXML private Label approvedLabel;
     @FXML private Label rejectedLabel;
     @FXML private Label statusLabel;
+
+    @FXML private FlowPane statGrid;
 
     @FXML private TableView<Reservation> recentTable;
     @FXML private TableColumn<Reservation, String> recentIdColumn;
@@ -64,12 +71,39 @@ public class AdminDashboardContentController implements AdminRefreshable {
         this.dashboardController = dashboardController;
     }
 
+    /** Narrowest a statistic card may become before the grid wraps. */
+    private static final double MIN_STAT_CARD_WIDTH = 150;
+
     @FXML
     public void initialize() {
+        stretchStatisticCards();
         configureColumns();
         recentTable.setItems(recentItems);
         recentTable.setPlaceholder(new Label("No reservation requests yet."));
         refreshData();
+    }
+
+    /**
+     * Makes the six statistic cards share the full width of the window while
+     * still being allowed to wrap on a narrow window. The cards never get
+     * narrower than MIN_STAT_CARD_WIDTH, and nothing is ever pushed off-screen.
+     */
+    private void stretchStatisticCards() {
+        if (statGrid == null) {
+            return;
+        }
+        DoubleBinding cardWidth = Bindings.createDoubleBinding(() -> {
+            double gaps = statGrid.getHgap() * (statGrid.getChildren().size() - 1);
+            // The extra pixel keeps FlowPane from rounding the last card onto a new row.
+            double width = Math.floor((statGrid.getWidth() - gaps) / 6.0) - 1;
+            return Math.max(MIN_STAT_CARD_WIDTH, width);
+        }, statGrid.widthProperty(), statGrid.hgapProperty());
+
+        for (Node card : statGrid.getChildren()) {
+            if (card instanceof Region region) {
+                region.prefWidthProperty().bind(cardWidth);
+            }
+        }
     }
 
     private void configureColumns() {

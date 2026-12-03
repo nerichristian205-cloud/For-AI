@@ -44,10 +44,43 @@ public class AdminDashboardController {
 
     private Button activeButton;
 
+    /** Smallest stage the admin shell is laid out for (sidebar + header + cards). */
+    private static final double MIN_STAGE_WIDTH = 900;
+    private static final double MIN_STAGE_HEIGHT = 600;
+
     @FXML
     public void initialize() {
         loadAdministrator();
         handleDashboardNav();
+
+        // The shell is loaded into a scene that may not have a window yet,
+        // so apply the minimum size as soon as the stage is attached.
+        contentArea.sceneProperty().addListener((observable, oldScene, scene) -> {
+            if (scene != null) {
+                lockMinimumStageSize(scene);
+            }
+        });
+        if (contentArea.getScene() != null) {
+            lockMinimumStageSize(contentArea.getScene());
+        }
+    }
+
+    /**
+     * Keeps the admin window at or above 900x600 so the sidebar, the header and
+     * the dashboard cards always have room and nothing gets clipped when the
+     * window is restored after being minimized or maximized.
+     */
+    private void lockMinimumStageSize(Scene scene) {
+        if (scene.getWindow() instanceof Stage stage) {
+            stage.setMinWidth(MIN_STAGE_WIDTH);
+            stage.setMinHeight(MIN_STAGE_HEIGHT);
+        }
+        scene.windowProperty().addListener((observable, oldWindow, newWindow) -> {
+            if (newWindow instanceof Stage stage) {
+                stage.setMinWidth(MIN_STAGE_WIDTH);
+                stage.setMinHeight(MIN_STAGE_HEIGHT);
+            }
+        });
     }
 
     private void loadAdministrator() {
@@ -160,6 +193,9 @@ public class AdminDashboardController {
                 Scene scene = new Scene(root);
                 new WindowDragHelper().makeDraggable(scene, stage);
                 stage.setScene(scene);
+                // The login screen is wider than the admin shell.
+                stage.setMinWidth(1140);
+                stage.setMinHeight(650);
                 stage.centerOnScreen();
             }
         } catch (Exception exception) {

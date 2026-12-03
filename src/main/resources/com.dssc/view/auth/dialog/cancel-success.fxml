@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!--
+  Cancellation success dialog (visual style reference: modern success modal).
+  Shown after "Yes, Cancel It" succeeds on the My Reservations screen.
+  fx:controller -> com.dssc.controller.auth.student.CancelSuccessDialogController
+  The dialog is a transparent modal stage sized to the owner window: the
+  overlay dims the app, the card stays centred and capped in width, so it looks
+  the same at any window size.
+-->
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<StackPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.dssc.controller.auth.student.CancelSuccessDialogController"
+           styleClass="cancel-success-overlay"
+           stylesheets="@../../../css/dialog/cancel-success.css">
+
+    <children>
+
+        <!-- CARD -->
+        <StackPane maxHeight="-Infinity"
+                   maxWidth="520.0"
+                   styleClass="cancel-success-card-container"
+                   StackPane.alignment="CENTER">
+
+            <VBox alignment="TOP_CENTER"
+                  maxHeight="-Infinity"
+                  maxWidth="520.0"
+                  styleClass="cancel-success-card">
+
+                <!-- SUCCESS ICON -->
+                <StackPane styleClass="cancel-success-halo">
+
+                    <children>
+                        <StackPane styleClass="cancel-success-icon">
+                            <children>
+                                <Label text="✓"
+                                       styleClass="cancel-success-check"/>
+                            </children>
+                        </StackPane>
+                    </children>
+
+                    <VBox.margin>
+                        <Insets bottom="26.0"/>
+                    </VBox.margin>
+                </StackPane>
+
+                <!-- TITLE -->
+                <Label text="Reservation Cancelled"
+                       wrapText="true"
+                       maxWidth="Infinity"
+                       styleClass="cancel-success-title"/>
+
+                <!-- MESSAGE -->
+                <Label text="Your reservation has been cancelled successfully."
+                       wrapText="true"
+                       maxWidth="Infinity"
+                       styleClass="cancel-success-message">
+                    <VBox.margin>
+                        <Insets top="10.0"/>
+                    </VBox.margin>
+                </Label>
+
+                <!-- ACTION -->
+                <Button text="OK"
+                        maxWidth="Infinity"
+                        styleClass="cancel-success-ok-button"
+                        onAction="#handleOk">
+                    <VBox.margin>
+                        <Insets top="34.0"/>
+                    </VBox.margin>
+                </Button>
+
+            </VBox>
+        </StackPane>
+
+    </children>
+</StackPane>

@@ -18,14 +18,14 @@
             <children>
                 <HBox fx:id="classroomFilterBar" alignment="CENTER_LEFT" spacing="10.0">
                     <children>
-                        <TextField fx:id="classroomSearchField" onKeyReleased="#handleClassroomSearch" prefHeight="39.0" prefWidth="360.0" promptText="Search classroom..." styleClass="input-field">
+                        <TextField fx:id="classroomSearchField" onKeyReleased="#handleClassroomSearch" minWidth="150.0" maxWidth="Infinity" HBox.hgrow="ALWAYS" promptText="Search classroom..." styleClass="input-field">
                             <HBox.margin>
                                 <Insets right="10.0" />
                             </HBox.margin>
                         </TextField>
-                        <ComboBox fx:id="classroomCategoryComboBox" onAction="#handleClassroomFilterChanged" prefHeight="39.0" prefWidth="150.0" promptText="All Categories" styleClass="input-combo" />
-                        <ComboBox fx:id="classroomAvailabilityComboBox" onAction="#handleClassroomFilterChanged" prefHeight="39.0" prefWidth="150.0" promptText="Availability" styleClass="input-combo" />
-                        <ComboBox fx:id="classroomSortComboBox" onAction="#handleClassroomFilterChanged" prefHeight="39.0" prefWidth="150.0" promptText="Sort: Name" styleClass="input-combo" />
+                        <ComboBox fx:id="classroomCategoryComboBox" onAction="#handleClassroomFilterChanged" minWidth="120.0" prefWidth="170.0" maxWidth="200.0" promptText="All Categories" styleClass="input-combo" />
+                        <ComboBox fx:id="classroomAvailabilityComboBox" onAction="#handleClassroomFilterChanged" minWidth="110.0" prefWidth="160.0" maxWidth="190.0" promptText="Availability" styleClass="input-combo" />
+                        <ComboBox fx:id="classroomSortComboBox" onAction="#handleClassroomFilterChanged" minWidth="110.0" prefWidth="160.0" maxWidth="190.0" promptText="Sort: Name" styleClass="input-combo" />
                     </children>
                 </HBox>
                 <!--  CLASSROOM CARDS CONTAINER (auto-wrapping -->
@@ -82,8 +82,8 @@
                                 </HBox>
                                 <HBox spacing="10.0" styleClass="item-actions">
                                     <children>
-                                        <Button fx:id="viewClassroomDetailsButton1" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="34.0" styleClass="btn-outline" text="View Details" userData="CR-204" HBox.hgrow="ALWAYS" />
-                                        <Button fx:id="selectClassroomButton1" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="34.0" styleClass="btn-primary" text="Select Classroom" userData="CR-204" HBox.hgrow="ALWAYS" />
+                                        <Button fx:id="viewClassroomDetailsButton1" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-outline" text="View Details" userData="CR-204" HBox.hgrow="ALWAYS" />
+                                        <Button fx:id="selectClassroomButton1" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-primary" text="Select Classroom" userData="CR-204" HBox.hgrow="ALWAYS" />
                                     </children>
                                 </HBox>
                             </children>
@@ -134,8 +134,8 @@
                                 </HBox>
                                 <HBox spacing="10.0" styleClass="item-actions">
                                     <children>
-                                        <Button fx:id="viewClassroomDetailsButton2" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="34.0" styleClass="btn-outline" text="View Details" userData="CR-110" HBox.hgrow="ALWAYS" />
-                                        <Button fx:id="selectClassroomButton2" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="34.0" styleClass="btn-primary" text="Select Classroom" userData="CR-110" HBox.hgrow="ALWAYS" />
+                                        <Button fx:id="viewClassroomDetailsButton2" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-outline" text="View Details" userData="CR-110" HBox.hgrow="ALWAYS" />
+                                        <Button fx:id="selectClassroomButton2" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-primary" text="Select Classroom" userData="CR-110" HBox.hgrow="ALWAYS" />
                                     </children>
                                 </HBox>
                             </children>
@@ -188,8 +188,8 @@
                                 </HBox>
                                 <HBox spacing="10.0" styleClass="item-actions">
                                     <children>
-                                        <Button fx:id="viewClassroomDetailsButton3" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="34.0" styleClass="btn-outline" text="View Details" userData="CR-LAB1" HBox.hgrow="ALWAYS" />
-                                        <Button fx:id="selectClassroomButton3" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="34.0" styleClass="btn-primary" text="Select Classroom" userData="CR-LAB1" HBox.hgrow="ALWAYS" />
+                                        <Button fx:id="viewClassroomDetailsButton3" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-outline" text="View Details" userData="CR-LAB1" HBox.hgrow="ALWAYS" />
+                                        <Button fx:id="selectClassroomButton3" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-primary" text="Select Classroom" userData="CR-LAB1" HBox.hgrow="ALWAYS" />
                                     </children>
                                 </HBox>
                             </children>
@@ -242,8 +242,8 @@
                                 </HBox>
                                 <HBox spacing="10.0" styleClass="item-actions">
                                     <children>
-                                        <Button fx:id="viewClassroomDetailsButton4" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="34.0" styleClass="btn-outline" text="View Details" userData="CR-305" HBox.hgrow="ALWAYS" />
-                                        <Button fx:id="selectClassroomButton4" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="34.0" styleClass="btn-primary" text="Select Classroom" userData="CR-305" HBox.hgrow="ALWAYS" />
+                                        <Button fx:id="viewClassroomDetailsButton4" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-outline" text="View Details" userData="CR-305" HBox.hgrow="ALWAYS" />
+                                        <Button fx:id="selectClassroomButton4" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-primary" text="Select Classroom" userData="CR-305" HBox.hgrow="ALWAYS" />
                                     </children>
                                 </HBox>
                             </children>
@@ -296,8 +296,8 @@
                                 </HBox>
                                 <HBox spacing="10.0" styleClass="item-actions">
                                     <children>
-                                        <Button fx:id="viewClassroomDetailsButton5" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="34.0" styleClass="btn-outline" text="View Details" userData="CR-118" HBox.hgrow="ALWAYS" />
-                                        <Button fx:id="selectClassroomButton5" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="34.0" styleClass="btn-primary" text="Select Classroom" userData="CR-118" HBox.hgrow="ALWAYS" />
+                                        <Button fx:id="viewClassroomDetailsButton5" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-outline" text="View Details" userData="CR-118" HBox.hgrow="ALWAYS" />
+                                        <Button fx:id="selectClassroomButton5" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-primary" text="Select Classroom" userData="CR-118" HBox.hgrow="ALWAYS" />
                                     </children>
                                 </HBox>
                             </children>
@@ -350,8 +350,8 @@
                                 </HBox>
                                 <HBox spacing="10.0" styleClass="item-actions">
                                     <children>
-                                        <Button fx:id="viewClassroomDetailsButton6" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="34.0" styleClass="btn-outline" text="View Details" userData="CR-AVR" HBox.hgrow="ALWAYS" />
-                                        <Button fx:id="selectClassroomButton6" maxWidth="1.7976931348623157E308" mnemonicParsing="false" prefHeight="34.0" styleClass="btn-primary" text="Select Classroom" userData="CR-AVR" HBox.hgrow="ALWAYS" />
+                                        <Button fx:id="viewClassroomDetailsButton6" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-outline" text="View Details" userData="CR-AVR" HBox.hgrow="ALWAYS" />
+                                        <Button fx:id="selectClassroomButton6" maxWidth="1.7976931348623157E308" mnemonicParsing="false" styleClass="btn-primary" text="Select Classroom" userData="CR-AVR" HBox.hgrow="ALWAYS" />
                                     </children>
                                 </HBox>
                             </children>

@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<!--
+  Classroom card (visual style reference: student classrooms grid).
+  Loaded once per classroom by ClassroomContentController.
+  fx:controller -> com.dssc.controller.auth.student.ClassroomCardController
+  Sizing is fluid: a comfortable preferred width with a flexible image area and
+  equal-width action buttons, so the grid adapts at any window size.
+-->
 <?import javafx.scene.image.ImageView?>
-
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.layout.HBox?>
@@ -10,6 +16,10 @@
 <?import javafx.scene.layout.VBox?>
 
 <VBox fx:id="classroomCard"
+      spacing="0.0"
+      minWidth="270.0"
+      prefWidth="290.0"
+      maxWidth="380.0"
       styleClass="item-card"
       xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
@@ -19,13 +29,17 @@
 
         <!-- Classroom Image -->
         <StackPane fx:id="classroomImage"
+                   maxWidth="Infinity"
+                   minHeight="130.0"
+                   prefHeight="150.0"
+                   maxHeight="170.0"
                    styleClass="room-image">
 
             <children>
 
                 <ImageView fx:id="classroomImageView"
-                           fitWidth="250.0"
-                           fitHeight="140.0"
+                           fitWidth="300.0"
+                           fitHeight="150.0"
                            preserveRatio="false"
                            smooth="true"/>
 
@@ -38,13 +52,16 @@
 
         <!-- Classroom Name and Code -->
         <HBox alignment="CENTER_LEFT"
+              spacing="8.0"
               styleClass="item-title-row">
             <children>
                 <Label fx:id="classroomNameLabel"
                        styleClass="item-title"
-                       text="Classroom Name"/>
+                       text="Classroom Name"
+                       maxWidth="Infinity"
+                       textOverrun="ELLIPSIS"/>
 
-                <Region HBox.hgrow="ALWAYS"/>
+                <Region HBox.hgrow="ALWAYS" minWidth="8.0"/>
 
                 <Label fx:id="classroomCodeLabel"
                        styleClass="item-code"
@@ -55,7 +72,9 @@
         <!-- Classroom Information -->
         <Label fx:id="classroomInfoLabel"
                styleClass="item-subtitle"
-               text="Category | Building | Capacity"/>
+               text="Category | Building | Capacity"
+               maxWidth="Infinity"
+               wrapText="true"/>
 
         <!-- Classroom Status -->
         <HBox styleClass="item-badge-row">
@@ -76,7 +95,6 @@
                         onAction="#handleViewDetails"
                         maxWidth="1.7976931348623157E308"
                         mnemonicParsing="false"
-                        prefHeight="34.0"
                         styleClass="btn-outline"
                         text="View Details"
                         HBox.hgrow="ALWAYS"/>
@@ -85,7 +103,6 @@
                 <Button fx:id="selectClassroomButton"
                         maxWidth="1.7976931348623157E308"
                         mnemonicParsing="false"
-                        prefHeight="34.0"
                         styleClass="btn-primary"
                         text="Select Classroom"
                         onAction="#handleSelectClassroom"

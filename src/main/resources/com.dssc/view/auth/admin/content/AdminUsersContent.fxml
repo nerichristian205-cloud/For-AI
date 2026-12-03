@@ -1,11 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <!--
-  Manage Users (design reference: 12-admin-manage-users.png).
+  Manage Users (visual style reference: admin manage-users mock-up).
   fx:controller -> AdminUsersController
   Read-only account list with search and role/status filters.
   The only write action is Activate / Deactivate; admin accounts cannot be
   self-registered, so there is no create form here.
+
+  Layout note: the root fills the content area. The filter bar hugs its
+  content and the card takes every remaining pixel, so the table is the only
+  thing that ever scrolls and nothing is clipped when the stage is restored,
+  maximized or resized.
 -->
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
@@ -20,34 +25,71 @@
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.dssc.controller.auth.admin.AdminUsersController">
 
-    <HBox alignment="CENTER_LEFT" spacing="12.0">
+    <!-- FILTER BAR -->
+    <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="users-filter-bar">
         <children>
-            <TextField fx:id="searchField" prefWidth="300.0" promptText="Search name or school ID..."/>
-            <ComboBox fx:id="roleFilter" prefWidth="150.0" promptText="All Roles"/>
-            <ComboBox fx:id="statusFilter" prefWidth="150.0" promptText="All Status"/>
-            <Label styleClass="hint-text" text="Admin accounts cannot be self-registered."/>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="countLabel" styleClass="hint-text" text=""/>
+            <TextField fx:id="searchField"
+                       promptText="Search name or school ID..."
+                       minWidth="140.0"
+                       maxWidth="Infinity"
+                       HBox.hgrow="ALWAYS"/>
+
+            <ComboBox fx:id="roleFilter"
+                      promptText="All Roles"
+                      minWidth="110.0"
+                      prefWidth="160.0"
+                      maxWidth="180.0"/>
+
+            <ComboBox fx:id="statusFilter"
+                      promptText="All Status"
+                      minWidth="110.0"
+                      prefWidth="160.0"
+                      maxWidth="180.0"/>
+
         </children>
     </HBox>
 
-    <VBox spacing="10.0" styleClass="card" VBox.vgrow="ALWAYS">
+    <!-- ACCOUNTS CARD -->
+    <VBox spacing="0.0" styleClass="card, users-card" VBox.vgrow="ALWAYS">
         <children>
-            <Label styleClass="card-title" text="Accounts"/>
-            <TableView fx:id="userTable" VBox.vgrow="ALWAYS">
+
+            <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="users-card-header">
+                <children>
+                    <Label styleClass="card-title" text="Accounts"/>
+                    <Label minWidth="0.0"
+                           maxWidth="320.0"
+                           styleClass="users-hint"
+                           text="Admin accounts cannot be self-registered."
+                           wrapText="true"/>
+                    <Region HBox.hgrow="ALWAYS" minWidth="8.0"/>
+                    <Label fx:id="countLabel" styleClass="users-count" text=""/>
+                </children>
+            </HBox>
+
+            <TableView fx:id="userTable" styleClass="users-table" VBox.vgrow="ALWAYS">
                 <columns>
-                    <TableColumn fx:id="nameColumn" prefWidth="200.0" text="Name"/>
-                    <TableColumn fx:id="schoolIdColumn" prefWidth="130.0" text="School ID"/>
-                    <TableColumn fx:id="emailColumn" prefWidth="210.0" text="Email"/>
-                    <TableColumn fx:id="roleColumn" prefWidth="110.0" text="Role"/>
-                    <TableColumn fx:id="statusColumn" prefWidth="100.0" text="Status"/>
-                    <TableColumn fx:id="actionColumn" prefWidth="140.0" text="Action"/>
+                    <TableColumn fx:id="nameColumn" minWidth="100.0" prefWidth="170.0" text="Name"
+                                 styleClass="col-name"/>
+                    <TableColumn fx:id="schoolIdColumn" minWidth="80.0" prefWidth="105.0" text="School ID"
+                                 styleClass="col-mono"/>
+                    <TableColumn fx:id="emailColumn" minWidth="118.0" prefWidth="180.0" text="Email"/>
+                    <TableColumn fx:id="roleColumn" minWidth="66.0" prefWidth="85.0" text="Role"/>
+                    <TableColumn fx:id="statusColumn" minWidth="98.0" prefWidth="100.0" text="Status"
+                                 styleClass="col-status"/>
+                    <TableColumn fx:id="actionColumn" minWidth="114.0" prefWidth="120.0" text="Action"
+                                 styleClass="col-action"/>
                 </columns>
                 <columnResizePolicy>
                     <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
                 </columnResizePolicy>
             </TableView>
-            <Label fx:id="messageLabel" styleClass="error-text" text=""/>
+
+            <Label fx:id="messageLabel" minHeight="0.0" styleClass="error-text" text="">
+                <VBox.margin>
+                    <javafx.geometry.Insets top="8.0"/>
+                </VBox.margin>
+            </Label>
+
         </children>
     </VBox>
 </VBox>

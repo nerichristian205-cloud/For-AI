@@ -8,6 +8,9 @@ import javafx.stage.Stage;
 
 public class WindowDragHelper {
 
+    /** Height of the draggable header band in the dashboards. */
+    private static final double HEADER_HEIGHT = 64;
+
     private double dragX;
     private double dragY;
     private boolean dragging;
@@ -23,8 +26,11 @@ public class WindowDragHelper {
                 return;
             }
 
-            dragging = event.getSceneY() < 60
-                    && !stage.isFullScreen();
+            // Only the header band drags the window, and a maximized or
+            // full-screen window must not be dragged out of place.
+            dragging = event.getSceneY() < HEADER_HEIGHT
+                    && !stage.isFullScreen()
+                    && !stage.isMaximized();
 
             dragX = event.getScreenX() - stage.getX();
             dragY = event.getScreenY() - stage.getY();

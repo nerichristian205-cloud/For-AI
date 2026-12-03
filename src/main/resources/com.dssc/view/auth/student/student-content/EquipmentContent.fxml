@@ -33,14 +33,18 @@
 
                         <!-- Search Equipment -->
                         <TextField fx:id="equipmentSearchField"
-                                   prefWidth="360.0"
+                                   minWidth="150.0"
+                                   maxWidth="Infinity"
+                                   HBox.hgrow="ALWAYS"
                                    promptText="Search equipment..."
                                    styleClass="field"
                                    onAction="#handleEquipmentSearch" />
 
                         <!-- Category Filter -->
                         <ComboBox fx:id="equipmentCategoryComboBox"
-                                  prefWidth="150.0"
+                                  minWidth="120.0"
+                                  prefWidth="170.0"
+                                  maxWidth="200.0"
                                   promptText="All Categories"
                                   styleClass="field, filter-combo"
                                   onAction="#handleEquipmentFilterChanged">
@@ -51,14 +55,18 @@
 
                         <!-- Availability Filter -->
                         <ComboBox fx:id="equipmentAvailabilityComboBox"
-                                  prefWidth="150.0"
+                                  minWidth="110.0"
+                                  prefWidth="160.0"
+                                  maxWidth="190.0"
                                   promptText="Availability"
                                   styleClass="field, filter-combo"
                                   onAction="#handleEquipmentFilterChanged" />
 
                         <!-- Sorting -->
                         <ComboBox fx:id="equipmentSortComboBox"
-                                  prefWidth="150.0"
+                                  minWidth="110.0"
+                                  prefWidth="160.0"
+                                  maxWidth="190.0"
                                   promptText="Sort: Name"
                                   styleClass="field, filter-combo"
                                   onAction="#handleEquipmentFilterChanged" />
@@ -71,7 +79,6 @@
                           hgap="20.0"
                           vgap="20.0"
                           alignment="TOP_LEFT"
-                          prefWrapLength="960.0"
                           styleClass="equipment-cards-container" />
 
             </children>

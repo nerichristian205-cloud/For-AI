@@ -53,29 +53,6 @@
 
                     </VBox>
 
-                    <!-- ADDITIONAL IMAGES -->
-                    <Label text="Additional Images"
-                           styleClass="section-heading"/>
-
-                    <HBox spacing="12.0">
-
-                        <Region minHeight="85.0"
-                                prefWidth="120.0"
-                                HBox.hgrow="ALWAYS"
-                                styleClass="thumbnail-placeholder"/>
-
-                        <Region minHeight="85.0"
-                                prefWidth="120.0"
-                                HBox.hgrow="ALWAYS"
-                                styleClass="thumbnail-placeholder"/>
-
-                        <Region minHeight="85.0"
-                                prefWidth="120.0"
-                                HBox.hgrow="ALWAYS"
-                                styleClass="thumbnail-placeholder"/>
-
-                    </HBox>
-
                 </VBox>
 
                 <!-- RIGHT: EQUIPMENT INFORMATION -->

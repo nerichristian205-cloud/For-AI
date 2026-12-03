@@ -1,18 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<!--
+  Equipment card (visual style reference: student equipment grid).
+  Loaded once per equipment by EquipmentContentController.
+  fx:controller -> com.dssc.controller.auth.student.EquipmentCardController
+  Sizing is fluid: the card has a comfortable preferred width and its image,
+  title and buttons stretch with it, so the grid keeps working at any window
+  size without any fixed layout size.
+-->
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
-<?import javafx.scene.layout.VBox?>
 <?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
 
 <VBox alignment="TOP_LEFT"
-      prefWidth="300.0"
-      minWidth="300.0"
-      maxWidth="300.0"
-      spacing="10.0"
+      spacing="0.0"
+      minWidth="270.0"
+      prefWidth="290.0"
+      maxWidth="380.0"
       styleClass="equip-card"
       xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
@@ -22,18 +30,16 @@
 
         <!-- Equipment Image -->
         <StackPane fx:id="equipmentImageContainer"
-                   prefWidth="276.0"
+                   maxWidth="Infinity"
+                   minHeight="130.0"
                    prefHeight="150.0"
-                   minWidth="276.0"
-                   minHeight="150.0"
-                   maxWidth="276.0"
-                   maxHeight="150.0"
+                   maxHeight="170.0"
                    styleClass="equipment-image">
 
             <children>
 
                 <ImageView fx:id="equipmentImageView"
-                           fitWidth="276.0"
+                           fitWidth="300.0"
                            fitHeight="150.0"
                            smooth="true"
                            preserveRatio="false"/>
@@ -47,15 +53,16 @@
 
         <!-- Name and Code -->
         <HBox alignment="CENTER_LEFT"
-              spacing="5.0"
+              spacing="8.0"
               styleClass="equip-row-name">
             <children>
                 <Label fx:id="equipmentNameLabel"
                        styleClass="equip-name"
                        text="Equipment Name"
-                       wrapText="true"/>
+                       maxWidth="Infinity"
+                       textOverrun="ELLIPSIS"/>
 
-                <Region HBox.hgrow="ALWAYS"/>
+                <Region HBox.hgrow="ALWAYS" minWidth="8.0"/>
 
                 <Label fx:id="equipmentCodeLabel"
                        styleClass="equip-id"
@@ -67,11 +74,12 @@
         <Label fx:id="equipmentInfoLabel"
                styleClass="equip-desc"
                text="Equipment description"
+               maxWidth="Infinity"
                wrapText="true"/>
 
         <!-- Availability and Status -->
         <HBox alignment="CENTER_LEFT"
-              spacing="6.0"
+              spacing="8.0"
               styleClass="equip-row-avail">
             <children>
                 <Label fx:id="equipmentAvailableLabel"
@@ -95,13 +103,17 @@
                         text="View Details"
                         mnemonicParsing="false"
                         onAction="#handleViewDetails"
-                        styleClass="btn-outline, btn-card, btn-card-left"/>
+                        maxWidth="1.7976931348623157E308"
+                        HBox.hgrow="ALWAYS"
+                        styleClass="btn-outline, btn-card"/>
 
                 <Button fx:id="addToReservationButton"
                         text="Add to Reservation"
                         mnemonicParsing="false"
                         onAction="#handleAddToReservation"
-                        styleClass="btn-primary, btn-card, btn-card-right"/>
+                        maxWidth="1.7976931348623157E308"
+                        HBox.hgrow="ALWAYS"
+                        styleClass="btn-primary, btn-card"/>
             </children>
         </HBox>
 

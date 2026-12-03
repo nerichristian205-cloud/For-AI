@@ -1,18 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <!--
-  Admin dashboard content (design reference: 11-admin-dashboard.png).
+  Admin dashboard content (visual style reference: admin dashboard mock-up).
   fx:controller -> AdminDashboardContentController
   Statistic labels are filled from MySQL by AdminDashboardService.
   Quick action buttons call #handleAddClassroom, #handleAddEquipment,
   #handleReviewPending and #handleManageUsers on the controller.
+  Layout note: the statistic cards live in a FlowPane so they wrap instead of
+  overflowing on narrow windows; the recent-requests table grows with the
+  window and scrolls internally (TableView is virtualized); the whole panel sits
+  in the content area that fills the window; the quick-action buttons scroll
+  inside their own card when the window is short, so no card is ever cut off
+  and the page never scrolls sideways.
 -->
-<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
@@ -21,90 +28,107 @@
       fx:controller="com.dssc.controller.auth.admin.AdminDashboardContentController">
 
     <!-- Statistic cards -->
-    <HBox spacing="14.0">
+    <FlowPane fx:id="statGrid" alignment="TOP_LEFT" hgap="14.0" styleClass="stat-grid"
+             vgap="12.0">
         <children>
-            <VBox spacing="8.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
+            <VBox maxWidth="1.7976931348623157E308" minWidth="150.0" prefWidth="152.0" spacing="8.0"
+                  styleClass="stat-card">
                 <children>
                     <HBox alignment="CENTER_LEFT" spacing="10.0">
                         <children>
                             <Region styleClass="stat-icon, stat-icon-navy"/>
-                            <Label styleClass="stat-label" text="Total Users"/>
+                            <Label maxWidth="1.7976931348623157E308" styleClass="stat-label"
+                                   text="Total Users" textOverrun="ELLIPSIS"/>
                         </children>
                     </HBox>
                     <Label fx:id="totalUsersLabel" styleClass="stat-value" text="0"/>
                 </children>
             </VBox>
-            <VBox spacing="8.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
+            <VBox maxWidth="1.7976931348623157E308" minWidth="150.0" prefWidth="152.0" spacing="8.0"
+                  styleClass="stat-card">
                 <children>
                     <HBox alignment="CENTER_LEFT" spacing="10.0">
                         <children>
                             <Region styleClass="stat-icon, stat-icon-blue"/>
-                            <Label styleClass="stat-label" text="Classrooms"/>
+                            <Label maxWidth="1.7976931348623157E308" styleClass="stat-label"
+                                   text="Classrooms" textOverrun="ELLIPSIS"/>
                         </children>
                     </HBox>
                     <Label fx:id="totalClassroomsLabel" styleClass="stat-value" text="0"/>
                 </children>
             </VBox>
-            <VBox spacing="8.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
+            <VBox maxWidth="1.7976931348623157E308" minWidth="150.0" prefWidth="152.0" spacing="8.0"
+                  styleClass="stat-card">
                 <children>
                     <HBox alignment="CENTER_LEFT" spacing="10.0">
                         <children>
                             <Region styleClass="stat-icon, stat-icon-navy"/>
-                            <Label styleClass="stat-label" text="Equipment"/>
+                            <Label maxWidth="1.7976931348623157E308" styleClass="stat-label"
+                                   text="Equipment" textOverrun="ELLIPSIS"/>
                         </children>
                     </HBox>
                     <Label fx:id="totalEquipmentLabel" styleClass="stat-value" text="0"/>
                 </children>
             </VBox>
-            <VBox spacing="8.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
+            <VBox maxWidth="1.7976931348623157E308" minWidth="150.0" prefWidth="152.0" spacing="8.0"
+                  styleClass="stat-card">
                 <children>
                     <HBox alignment="CENTER_LEFT" spacing="10.0">
                         <children>
                             <Region styleClass="stat-icon, stat-icon-amber"/>
-                            <Label styleClass="stat-label" text="Pending"/>
+                            <Label maxWidth="1.7976931348623157E308" styleClass="stat-label"
+                                   text="Pending" textOverrun="ELLIPSIS"/>
                         </children>
                     </HBox>
                     <Label fx:id="pendingLabel" styleClass="stat-value" text="0"/>
                 </children>
             </VBox>
-            <VBox spacing="8.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
+            <VBox maxWidth="1.7976931348623157E308" minWidth="150.0" prefWidth="152.0" spacing="8.0"
+                  styleClass="stat-card">
                 <children>
                     <HBox alignment="CENTER_LEFT" spacing="10.0">
                         <children>
                             <Region styleClass="stat-icon, stat-icon-green"/>
-                            <Label styleClass="stat-label" text="Approved"/>
+                            <Label maxWidth="1.7976931348623157E308" styleClass="stat-label"
+                                   text="Approved" textOverrun="ELLIPSIS"/>
                         </children>
                     </HBox>
                     <Label fx:id="approvedLabel" styleClass="stat-value" text="0"/>
                 </children>
             </VBox>
-            <VBox spacing="8.0" styleClass="stat-card" HBox.hgrow="ALWAYS">
+            <VBox maxWidth="1.7976931348623157E308" minWidth="150.0" prefWidth="152.0" spacing="8.0"
+                  styleClass="stat-card">
                 <children>
                     <HBox alignment="CENTER_LEFT" spacing="10.0">
                         <children>
                             <Region styleClass="stat-icon, stat-icon-red"/>
-                            <Label styleClass="stat-label" text="Rejected"/>
+                            <Label maxWidth="1.7976931348623157E308" styleClass="stat-label"
+                                   text="Rejected" textOverrun="ELLIPSIS"/>
                         </children>
                     </HBox>
                     <Label fx:id="rejectedLabel" styleClass="stat-value" text="0"/>
                 </children>
             </VBox>
         </children>
-    </HBox>
+    </FlowPane>
 
-    <HBox spacing="18.0" VBox.vgrow="ALWAYS">
+    <HBox minHeight="0.0" spacing="18.0" VBox.vgrow="ALWAYS">
         <children>
             <!-- Recent requests -->
-            <VBox spacing="12.0" styleClass="card" HBox.hgrow="ALWAYS">
+            <VBox maxWidth="1.7976931348623157E308" minWidth="0.0" spacing="12.0"
+                  styleClass="card" HBox.hgrow="ALWAYS">
                 <children>
                     <Label styleClass="card-title" text="Recent Reservation Requests"/>
-                    <TableView fx:id="recentTable" VBox.vgrow="ALWAYS">
+                    <TableView fx:id="recentTable" minHeight="150.0" prefHeight="240.0" styleClass="recent-table"
+                               VBox.vgrow="ALWAYS">
                         <columns>
-                            <TableColumn fx:id="recentIdColumn" prefWidth="105.0" text="ID"/>
-                            <TableColumn fx:id="recentUserColumn" prefWidth="170.0" text="User"/>
-                            <TableColumn fx:id="recentResourceColumn" prefWidth="160.0" text="Classroom / Equipment"/>
-                            <TableColumn fx:id="recentScheduleColumn" prefWidth="150.0" text="Schedule"/>
-                            <TableColumn fx:id="recentStatusColumn" prefWidth="100.0" text="Status"/>
+                            <TableColumn fx:id="recentIdColumn" minWidth="70.0" prefWidth="85.0" text="ID"
+                                         styleClass="col-id"/>
+                            <TableColumn fx:id="recentUserColumn" prefWidth="155.0" text="User"/>
+                            <TableColumn fx:id="recentResourceColumn" prefWidth="120.0" text="Classroom / Equipment"/>
+                            <TableColumn fx:id="recentScheduleColumn" prefWidth="190.0" text="Schedule"/>
+                            <TableColumn fx:id="recentStatusColumn" minWidth="95.0" prefWidth="105.0" text="Status"
+                                         styleClass="col-status"/>
                         </columns>
                         <columnResizePolicy>
                             <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
@@ -114,25 +138,32 @@
             </VBox>
 
             <!-- Quick actions -->
-            <VBox spacing="12.0" maxWidth="320.0" minWidth="300.0" prefWidth="320.0" styleClass="card">
+            <VBox maxHeight="-Infinity" maxWidth="320.0" minWidth="280.0" prefWidth="300.0"
+                  spacing="12.0" styleClass="card">
                 <children>
                     <Label styleClass="card-title" text="Quick Management Actions"/>
-                    <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                            onAction="#handleAddClassroom" styleClass="primary-button"
-                            text="+ Add Classroom"/>
-                    <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                            onAction="#handleAddEquipment" styleClass="primary-button"
-                            text="+ Add Equipment"/>
-                    <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                            onAction="#handleReviewPending" styleClass="secondary-button"
-                            text="Review Pending Requests"/>
-                    <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false"
-                            onAction="#handleManageUsers" styleClass="secondary-button"
-                            text="Manage Users"/>
-                    <Region VBox.vgrow="ALWAYS"/>
-                    <Label fx:id="statusLabel" styleClass="hint-text" text="" wrapText="true"/>
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="card-scroll"
+                                VBox.vgrow="ALWAYS">
+                        <content>
+                            <VBox spacing="8.0">
+                    <Button maxWidth="1.7976931348623157E308" minHeight="38.0"
+                            mnemonicParsing="false" onAction="#handleAddClassroom"
+                            styleClass="primary-button" text="+ Add Classroom"/>
+                    <Button maxWidth="1.7976931348623157E308" minHeight="38.0"
+                            mnemonicParsing="false" onAction="#handleAddEquipment"
+                            styleClass="primary-button" text="+ Add Equipment"/>
+                    <Button maxWidth="1.7976931348623157E308" minHeight="38.0"
+                            mnemonicParsing="false" onAction="#handleReviewPending"
+                            styleClass="secondary-button" text="Review Pending Requests"/>
+                    <Button maxWidth="1.7976931348623157E308" minHeight="38.0"
+                            mnemonicParsing="false" onAction="#handleManageUsers"
+                            styleClass="secondary-button" text="Manage Users"/>
+                    <Label fx:id="statusLabel" maxWidth="1.7976931348623157E308" styleClass="hint-text"
+                           text="" wrapText="true"/>
+                            </VBox>
+                        </content>
+                    </ScrollPane>
                 </children>
-                <padding><Insets top="0" right="0" bottom="0" left="0"/></padding>
             </VBox>
         </children>
     </HBox>

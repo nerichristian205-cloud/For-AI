@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
 <!--
-  Admin shell.
+  Admin shell (visual style reference: admin dashboard mock-up).
   fx:controller  -> com.dssc.controller.auth.admin.AdminDashboardController
   contentArea    -> receives the FXML of the selected admin screen
   stylesheet     -> /com.dssc/css/admin/admin.css (navy sidebar, white cards)
   Navigation buttons call #handleDashboardNav, #handleClassroomNav,
   #handleEquipmentNav, #handleReservationNav and #handleUsersNav.
+  Layout note: BorderPane fills the window, the sidebar has a fixed width, the
+  header has a fixed height, and the content area takes every remaining pixel,
+  so nothing is ever clipped when the stage is restored, maximized or resized.
 -->
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
@@ -21,22 +24,20 @@
            xmlns:fx="http://javafx.com/fxml/1"
            fx:controller="com.dssc.controller.auth.admin.AdminDashboardController">
 
-    <BorderPane prefHeight="760.0"
-                prefWidth="1280.0"
-                styleClass="dashboard-root"
+    <BorderPane styleClass="dashboard-root"
                 stylesheets="@/com.dssc/css/admin/admin.css">
 
         <left>
-            <VBox maxWidth="220.0" minWidth="220.0" prefWidth="220.0" styleClass="sidebar">
+            <VBox maxWidth="220.0" minWidth="200.0" prefWidth="220.0" styleClass="sidebar">
                 <children>
-                    <HBox alignment="CENTER_LEFT" spacing="12.0" styleClass="brand-box">
+                    <HBox alignment="CENTER_LEFT" minHeight="72.0" spacing="12.0" styleClass="brand-box">
                         <children>
                             <StackPane styleClass="brand-logo">
                                 <children>
                                     <Label styleClass="brand-logo-text" text="D"/>
                                 </children>
                             </StackPane>
-                            <VBox>
+                            <VBox spacing="0.0">
                                 <children>
                                     <Label styleClass="brand-title" text="DSSC"/>
                                     <Label styleClass="brand-subtitle" text="Reserve"/>
@@ -45,31 +46,31 @@
                         </children>
                     </HBox>
 
-                    <VBox spacing="8.0" styleClass="nav-menu">
+                    <VBox spacing="6.0" styleClass="nav-menu">
                         <children>
                             <Button fx:id="dashboardButton" maxWidth="1.7976931348623157E308"
-                                    mnemonicParsing="false" onAction="#handleDashboardNav"
-                                    prefHeight="40.0" styleClass="nav-button" text="Dashboard">
+                                    minHeight="44.0" mnemonicParsing="false"
+                                    onAction="#handleDashboardNav" styleClass="nav-button" text="Dashboard">
                                 <graphic><Region styleClass="nav-icon"/></graphic>
                             </Button>
                             <Button fx:id="classroomButton" maxWidth="1.7976931348623157E308"
-                                    mnemonicParsing="false" onAction="#handleClassroomNav"
-                                    prefHeight="40.0" styleClass="nav-button" text="Classrooms">
+                                    minHeight="44.0" mnemonicParsing="false"
+                                    onAction="#handleClassroomNav" styleClass="nav-button" text="Classrooms">
                                 <graphic><Region styleClass="nav-icon"/></graphic>
                             </Button>
                             <Button fx:id="equipmentButton" maxWidth="1.7976931348623157E308"
-                                    mnemonicParsing="false" onAction="#handleEquipmentNav"
-                                    prefHeight="40.0" styleClass="nav-button" text="Equipment">
+                                    minHeight="44.0" mnemonicParsing="false"
+                                    onAction="#handleEquipmentNav" styleClass="nav-button" text="Equipment">
                                 <graphic><Region styleClass="nav-icon"/></graphic>
                             </Button>
                             <Button fx:id="reservationButton" maxWidth="1.7976931348623157E308"
-                                    mnemonicParsing="false" onAction="#handleReservationNav"
-                                    prefHeight="40.0" styleClass="nav-button" text="Reservations">
+                                    minHeight="44.0" mnemonicParsing="false"
+                                    onAction="#handleReservationNav" styleClass="nav-button" text="Reservations">
                                 <graphic><Region styleClass="nav-icon"/></graphic>
                             </Button>
                             <Button fx:id="usersButton" maxWidth="1.7976931348623157E308"
-                                    mnemonicParsing="false" onAction="#handleUsersNav"
-                                    prefHeight="40.0" styleClass="nav-button" text="Users">
+                                    minHeight="44.0" mnemonicParsing="false"
+                                    onAction="#handleUsersNav" styleClass="nav-button" text="Users">
                                 <graphic><Region styleClass="nav-icon"/></graphic>
                             </Button>
                         </children>
@@ -79,8 +80,8 @@
 
                     <VBox styleClass="logout-box">
                         <children>
-                            <Button mnemonicParsing="false" onAction="#handleLogout"
-                                    styleClass="logout-button" text="Log out"/>
+                            <Button maxWidth="1.7976931348623157E308" mnemonicParsing="false"
+                                    onAction="#handleLogout" styleClass="logout-button" text="Log out"/>
                         </children>
                     </VBox>
                 </children>
@@ -88,42 +89,50 @@
         </left>
 
         <center>
-            <VBox>
+            <VBox styleClass="main-column">
                 <children>
                     <HBox alignment="CENTER_LEFT" maxHeight="64.0" minHeight="64.0"
-                          prefHeight="64.0" styleClass="top-bar">
+                          styleClass="top-bar">
                         <children>
                             <Label fx:id="pageTitleLabel" styleClass="page-title" text="Admin Dashboard"/>
-                            <Region HBox.hgrow="ALWAYS"/>
-                            <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="user-chip">
+                            <Region HBox.hgrow="ALWAYS" minWidth="12.0"/>
+                            <HBox alignment="CENTER_LEFT" maxWidth="240.0" spacing="10.0"
+                                  styleClass="user-chip">
                                 <children>
                                     <StackPane styleClass="user-avatar">
                                         <children>
-                                            <Label fx:id="userInitialLabel" styleClass="user-avatar-text" text="A"/>
+                                            <Label fx:id="userInitialLabel" styleClass="user-avatar-text"
+                                                   text="A"/>
                                         </children>
                                     </StackPane>
-                                    <Label fx:id="userInfoLabel" styleClass="user-info-text" text="Administrator"/>
-                                    <Label fx:id="roleLabel" styleClass="user-role-text" text="Admin"/>
+                                    <Label fx:id="userInfoLabel" minWidth="0.0" maxWidth="110.0"
+                                           styleClass="user-info-text" text="Administrator"/>
+                                    <Label fx:id="roleLabel" minWidth="0.0" maxWidth="70.0"
+                                           styleClass="user-role-text" text="Admin"/>
                                 </children>
                             </HBox>
                             <HBox alignment="CENTER_RIGHT" spacing="4.0">
-                                <HBox.margin><Insets left="15.0"/></HBox.margin>
+                                <HBox.margin><Insets left="16.0"/></HBox.margin>
                                 <children>
-                                    <Button focusTraversable="false" minHeight="30.0" minWidth="40.0"
+                                    <Button focusTraversable="false" minHeight="30.0" minWidth="34.0"
                                             mnemonicParsing="false" onAction="#handleMinimize"
-                                            prefHeight="30.0" prefWidth="40.0" styleClass="btn-minimize" text="—"/>
-                                    <Button focusTraversable="false" minHeight="30.0" minWidth="40.0"
+                                            prefHeight="30.0" prefWidth="34.0" styleClass="btn-minimize"
+                                            text="—"/>
+                                    <Button focusTraversable="false" minHeight="30.0" minWidth="34.0"
                                             mnemonicParsing="false" onAction="#handleFullscreen"
-                                            prefHeight="30.0" prefWidth="40.0" styleClass="btn-fullscreen" text="□"/>
-                                    <Button focusTraversable="false" minHeight="30.0" minWidth="40.0"
+                                            prefHeight="30.0" prefWidth="34.0" styleClass="btn-fullscreen"
+                                            text="□"/>
+                                    <Button focusTraversable="false" minHeight="30.0" minWidth="34.0"
                                             mnemonicParsing="false" onAction="#handleClose"
-                                            prefHeight="30.0" prefWidth="40.0" styleClass="btn-close" text="✕"/>
+                                            prefHeight="30.0" prefWidth="34.0" styleClass="btn-close"
+                                            text="✕"/>
                                 </children>
                             </HBox>
                         </children>
                     </HBox>
 
-                    <StackPane fx:id="contentArea" styleClass="content-area"/>
+                    <StackPane fx:id="contentArea" minHeight="0.0" styleClass="content-area"
+                               VBox.vgrow="ALWAYS"/>
                 </children>
             </VBox>
         </center>
